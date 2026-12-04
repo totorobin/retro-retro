@@ -54,9 +54,3 @@ Fonctionnalité: Mode Présentation et Post-its
     Et que je recharge la page
     Alors le board ne compte aucun trait laser
     Et aucun élément n'est enregistré en base de données pour ce trait
-
-  Scénario: Utilisation des pastilles de réaction
-    Quand je sélectionne l'outil "Pastilles"
-    Et que je choisis ma photo de profil comme tampon
-    Et que je clique sur le board
-    Alors une pastille de ma photo de profil est affichée à l'endroit cliqué

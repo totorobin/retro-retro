@@ -79,6 +79,12 @@ export const useBoardStore = defineStore('board', () => {
     selectedId.value = elementId;
   }
 
+  /** Arme une pastille : le prochain clic sur le board la pose (tâche 0021). */
+  function armStamp(stampType: 'avatar' | 'emoji' | 'symbol', value: string): void {
+    stamp.value = { stampType, value };
+    tool.value = stampType;
+  }
+
   function setTool(next: Tool): void {
     tool.value = tool.value === next ? 'select' : next;
     stamp.value = null;
@@ -127,6 +133,7 @@ export const useBoardStore = defineStore('board', () => {
     removeElement,
     select,
     setTool,
+    armStamp,
     setViewport,
     reset,
   };

@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { ref } from 'vue';
 import { useBoardStore, type Tool } from '../../stores/board';
 import { useImageImport } from '../../composables/useImageImport';
+import StampPopup from './StampPopup.vue';
 
 /** Barre d'outils gauche : les outils dépendent du mode actif (tâche 0007). */
 const boardStore = useBoardStore();
@@ -33,7 +34,14 @@ const PRESENTATION_TOOLS: ToolDef[] = [
 const fileInput = ref<HTMLInputElement | null>(null);
 const importImage = useImageImport();
 
+/** Popup ouvert par un bouton de pastille (avatars, smileys ou symboles). */
+const openStamp = ref<'avatar' | 'emoji' | 'symbol' | null>(null);
+
 function onToolClick(tool: Tool) {
+  if (tool === 'avatar' || tool === 'emoji' || tool === 'symbol') {
+    openStamp.value = openStamp.value === tool ? null : tool;
+    return;
+  }
   boardStore.setTool(tool);
   if (tool === 'image') fileInput.value?.click();
 }
@@ -64,6 +72,7 @@ const testId = (tool: Tool) => (['avatar', 'emoji', 'symbol'].includes(tool) ? `
     >
       <span aria-hidden="true">{{ def.icon }}</span>
     </button>
+    <StampPopup v-if="openStamp" :kind="openStamp" @close="openStamp = null" />
     <input
       ref="fileInput"
       type="file"

@@ -61,7 +61,14 @@ When("j'ouvre le menu burger de l'entête", async function (this: RetroWorld) {
 });
 
 When(/^(?:et )?(?:que )?je sélectionne "([^"]+)"$/, async function (this: RetroWorld, label: string) {
-  await this.page.getByRole('button', { name: label, exact: true }).first().click();
+  // Menu burger (libellé exact), sinon option de pastille (smiley ou symbole).
+  const menuItem = this.page.getByRole('button', { name: label, exact: true });
+  if (await menuItem.count()) {
+    await menuItem.first().click();
+    return;
+  }
+  const option = this.page.locator(`[data-emoji="${label}"], [data-symbol="${label}"]`);
+  await option.first().click();
 });
 
 Then(/^je suis redirigé vers la page de connexion$/, async function (this: RetroWorld) {

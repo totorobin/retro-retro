@@ -11,17 +11,16 @@ import { useShapePersistence } from '../../composables/useShapePersistence';
 import { usePostitActions } from '../../composables/usePostitActions';
 import { useCursorBroadcast } from '../../composables/useCursorBroadcast';
 import { MAX_SCALE, MIN_SCALE, useBoardStore } from '../../stores/board';
-import BoardElements from './BoardElements.vue';
+import BoardContent from './BoardContent.vue';
 import RemoteCursors from './RemoteCursors.vue';
 import LaserLayer from './LaserLayer.vue';
 import PolygonDraftLayer from './PolygonDraftLayer.vue';
 import ShapeDraftLayer from './ShapeDraftLayer.vue';
-import PostitNodes from './PostitNodes.vue';
-import TextNodes from './TextNodes.vue';
 import TextEditor from './TextEditor.vue';
 import { openEditor, useTextTool } from '../../composables/useTextTool';
 import { textEdit } from '../../composables/useTextEditing';
 import { useCreationTools } from '../../composables/useCreationTools';
+import { useStampTool } from '../../composables/useStampTool';
 import { laserStrokes } from '../../composables/laserStrokes';
 import { useAuthStore } from '../../stores/auth';
 import { usePresenceStore } from '../../stores/presence';
@@ -45,6 +44,7 @@ const broadcastCursor = useCursorBroadcast(() => boardStore.board?.id ?? null);
 const persistence = useShapePersistence();
 const postits = usePostitActions();
 const createText = useTextTool();
+const createStamp = useStampTool();
 const shapes = useShapeDraft(() => boardStore.viewport.scale, persistence.rectangleOrCircle);
 const polygon = usePolygonDraft(() => boardStore.viewport.scale, persistence.polygon);
 const creation = useCreationTools({
@@ -53,6 +53,7 @@ const creation = useCreationTools({
   laser,
   createText,
   createPostit: postits.create,
+  createStamp,
 });
 
 const stageRef = ref<{ getNode(): { toDataURL(config: object): string } } | null>(null);
@@ -212,20 +213,12 @@ onUnmounted(() => {
       <v-layer>
         <v-rect :config="{ name: 'background', x: -100000, y: -100000, width: 200000, height: 200000, fill: backgroundColor }" />
       </v-layer>
-      <BoardElements
-        @select="(id: string) => boardStore.select(id)"
-        @update="updateElement"
-      />
-      <TextNodes
-        @select="(id: string) => boardStore.select(id)"
-        @update="updateElement"
-        @edit="openEditor"
-      />
-      <PostitNodes
+      <BoardContent
         @select="(id: string) => boardStore.select(id)"
         @update="updateElement"
         @lock="postits.lock"
         @unlock="postits.unlock"
+        @edit="openEditor"
       />
       <LaserLayer />
       <RemoteCursors />
