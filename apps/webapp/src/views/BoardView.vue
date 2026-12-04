@@ -8,6 +8,7 @@ import { useThemeStore } from '../stores/theme';
 import { useBoardSocket } from '../composables/useBoardSocket';
 import AppHeader from '../components/AppHeader.vue';
 import ModeSwitch from '../components/board/ModeSwitch.vue';
+import ShareModal from '../components/board/ShareModal.vue';
 import BoardCanvas from '../components/board/BoardCanvas.vue';
 import ToolbarLeft from '../components/board/ToolbarLeft.vue';
 import RevealSwitch from '../components/board/RevealSwitch.vue';
@@ -21,6 +22,7 @@ const router = useRouter();
 const boardStore = useBoardStore();
 const theme = useThemeStore();
 const loadError = ref('');
+const showShare = ref(false);
 const boardId = computed(() => String(route.params.boardId));
 useBoardSocket(() => boardId.value);
 
@@ -53,6 +55,9 @@ async function leaveBoard() {
         <ModeSwitch v-if="boardStore.isOwner" />
       </template>
       <template #menu>
+        <button type="button" class="burger-item" data-testid="menu-share" @click="showShare = true">
+          Générer un lien de partage
+        </button>
         <button type="button" class="burger-item" data-testid="menu-leave-board" @click="leaveBoard">
           Quitter le board
         </button>
@@ -70,6 +75,8 @@ async function leaveBoard() {
         <RevealSwitch />
       </template>
     </main>
+
+    <ShareModal v-if="showShare" :board-id="boardId" @close="showShare = false" />
   </div>
 </template>
 

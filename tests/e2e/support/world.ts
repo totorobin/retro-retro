@@ -38,6 +38,7 @@ export class RetroWorld extends World {
     if (!actor) throw new Error(`Acteur inconnu : ${name}`);
     const context = await getBrowser().newContext({ baseURL: BASE_URL });
     await applyMockSession(context, actor.id);
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE_URL });
     const page = await context.newPage();
     this.contexts.set(name, context);
     this.pages.set(name, page);
