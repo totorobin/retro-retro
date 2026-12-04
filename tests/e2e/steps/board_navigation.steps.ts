@@ -119,3 +119,22 @@ When(/^je dézoome fortement à la molette$/, async function (this: RetroWorld) 
 Then(/^le zoom est plancher à 0\.1x$/, async function (this: RetroWorld) {
   await expect.poll(async () => (await readViewport(this.page.getByTestId('board-canvas'))).scale).toBeCloseTo(0.1, 5);
 });
+
+/** Tâche 0018 : mini-map (clic = déplacement de la vue principale). */
+
+When(/^je clique sur un point spécifique de la mini-map en bas à droite$/, async function (this: RetroWorld) {
+  this.viewportSnapshot = await readViewport(this.page.getByTestId('board-canvas'));
+  const box = await this.page.getByTestId('minimap').boundingBox();
+  if (!box) throw new Error('Mini-map introuvable');
+  await this.page.mouse.click(box.x + 40, box.y + 30);
+});
+
+Then(/^la vue principale se déplace immédiatement vers cette zone du board$/, async function (this: RetroWorld) {
+  const before = this.viewportSnapshot!;
+  await expect
+    .poll(async () => {
+      const now = await readViewport(this.page.getByTestId('board-canvas'));
+      return Math.abs(now.x - before.x) + Math.abs(now.y - before.y);
+    })
+    .toBeGreaterThan(50);
+});

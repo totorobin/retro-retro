@@ -9,6 +9,7 @@ import { useBoardSocket } from '../composables/useBoardSocket';
 import AppHeader from '../components/AppHeader.vue';
 import ModeSwitch from '../components/board/ModeSwitch.vue';
 import ShareModal from '../components/board/ShareModal.vue';
+import MiniMap from '../components/board/MiniMap.vue';
 import BoardCanvas from '../components/board/BoardCanvas.vue';
 import ToolbarLeft from '../components/board/ToolbarLeft.vue';
 import RevealSwitch from '../components/board/RevealSwitch.vue';
@@ -92,6 +93,7 @@ async function leaveBoard() {
         <RevealSwitch />
         <PropertiesPanel />
         <ParticipantList />
+        <MiniMap />
         <TimerOverlay />
       </template>
     </main>

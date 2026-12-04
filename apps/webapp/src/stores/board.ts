@@ -84,6 +84,14 @@ export const useBoardStore = defineStore('board', () => {
     stamp.value = null;
   }
 
+  /** Zone du board visible dans la fenêtre, en coordonnées du board (indicateur de la mini-map). */
+  const viewportRect = computed(() => ({
+    x: -viewport.value.x / viewport.value.scale,
+    y: -viewport.value.y / viewport.value.scale,
+    width: window.innerWidth / viewport.value.scale,
+    height: window.innerHeight / viewport.value.scale,
+  }));
+
   function setViewport(next: Partial<Viewport>): void {
     const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, next.scale ?? viewport.value.scale));
     viewport.value = { x: next.x ?? viewport.value.x, y: next.y ?? viewport.value.y, scale };
@@ -109,6 +117,7 @@ export const useBoardStore = defineStore('board', () => {
     notice,
     selectedId,
     viewport,
+    viewportRect,
     isOwner,
     load,
     setMode,
