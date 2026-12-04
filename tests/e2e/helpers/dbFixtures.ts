@@ -223,3 +223,30 @@ export async function createPostit(input: {
     });
   return insertedId.toHexString();
 }
+
+/** Insère un bloc de texte (TEXT) directement en base. */
+export async function createText(input: {
+  boardId: string;
+  ownerId: string;
+  x: number;
+  y: number;
+  content: string;
+}): Promise<string> {
+  const now = new Date();
+  const { insertedId } = await db()
+    .collection('boardelements')
+    .insertOne({
+      boardId: new Types.ObjectId(input.boardId),
+      type: 'TEXT',
+      ownerId: new Types.ObjectId(input.ownerId),
+      x: input.x,
+      y: input.y,
+      content: input.content,
+      fontSize: 18,
+      fontColor: '#1f2937',
+      width: 240,
+      createdAt: now,
+      updatedAt: now,
+    });
+  return insertedId.toHexString();
+}

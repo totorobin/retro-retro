@@ -5,7 +5,7 @@ import type { ElementPatch } from '@retro/shared-types';
 import { api } from '../../api';
 import { getSocket } from '../../services/socket';
 import { useLaserDrawing } from '../../composables/useLaserDrawing';
-import { geometryOf, useShapeDraft } from '../../composables/useShapeDraft';
+import { useShapeDraft } from '../../composables/useShapeDraft';
 import { usePolygonDraft } from '../../composables/usePolygonDraft';
 import { useShapePersistence } from '../../composables/useShapePersistence';
 import { usePostitActions } from '../../composables/usePostitActions';
@@ -15,7 +15,13 @@ import BoardElements from './BoardElements.vue';
 import RemoteCursors from './RemoteCursors.vue';
 import LaserLayer from './LaserLayer.vue';
 import PolygonDraftLayer from './PolygonDraftLayer.vue';
+import ShapeDraftLayer from './ShapeDraftLayer.vue';
 import PostitNodes from './PostitNodes.vue';
+import TextNodes from './TextNodes.vue';
+import TextEditor from './TextEditor.vue';
+import { openEditor, useTextTool } from '../../composables/useTextTool';
+import { textEdit } from '../../composables/useTextEditing';
+import { useCreationTools } from '../../composables/useCreationTools';
 import { laserStrokes } from '../../composables/laserStrokes';
 import { useAuthStore } from '../../stores/auth';
 import { usePresenceStore } from '../../stores/presence';
@@ -38,8 +44,16 @@ const laser = useLaserDrawing(
 const broadcastCursor = useCursorBroadcast(() => boardStore.board?.id ?? null);
 const persistence = useShapePersistence();
 const postits = usePostitActions();
+const createText = useTextTool();
 const shapes = useShapeDraft(() => boardStore.viewport.scale, persistence.rectangleOrCircle);
 const polygon = usePolygonDraft(() => boardStore.viewport.scale, persistence.polygon);
+const creation = useCreationTools({
+  shapes,
+  polygon,
+  laser,
+  createText,
+  createPostit: postits.create,
+});
 
 const width = ref(window.innerWidth);
 const height = ref(window.innerHeight);
@@ -69,20 +83,6 @@ const hiddenTextCount = computed(
       (el) => el.type === 'POSTIT' && !el.isTextVisible && el.ownerId !== auth.currentUser?.id,
     ).length,
 );
-
-const draftConfig = computed(() => {
-  const d = shapes.draft.value;
-  if (!d) return null;
-  const g = geometryOf(d);
-  return { x: g.x, y: g.y, width: g.width, height: g.height, stroke: '#4169e1', dash: [6, 4], strokeWidth: 1.5, listening: false };
-});
-
-const draftEllipseConfig = computed(() => {
-  const d = shapes.draft.value;
-  if (!d || d.kind !== 'circle') return null;
-  const g = geometryOf(d);
-  return { x: g.x, y: g.y, radiusX: g.radiusX, radiusY: g.radiusY, stroke: '#4169e1', dash: [6, 4], strokeWidth: 1.5, listening: false };
-});
 
 /** Couleur de fond lue depuis le thème (ADR-0006 : aucune couleur codée en dur). */
 const backgroundColor = computed(() => {
@@ -118,27 +118,8 @@ function onWheel(event: KonvaEventObject<WheelEvent>): void {
 }
 
 function onMousedown(event: KonvaEventObject<MouseEvent>): void {
-  if (event.evt.button === 0 && boardStore.tool === 'laser' && boardStore.mode === 'presentation') {
-    const point = canvasPoint(event);
-    if (point) laser.start(point);
-    return;
-  }
-  if (event.evt.button === 0 && boardStore.tool === 'postit' && boardStore.mode === 'presentation') {
-    const point = canvasPoint(event);
-    if (point) void postits.create(point);
-    return;
-  }
-  if (event.evt.button === 0 && boardStore.tool === 'polygon' && boardStore.mode === 'creation') {
-    const point = canvasPoint(event);
-    if (point) polygon.addPoint(point);
-    return;
-  }
-  const shapeKind = boardStore.tool === 'rectangle' || boardStore.tool === 'circle' ? boardStore.tool : null;
-  if (event.evt.button === 0 && shapeKind && boardStore.mode === 'creation') {
-    const point = canvasPoint(event);
-    if (point) shapes.start(point, shapeKind);
-    return;
-  }
+  const point = event.evt.button === 0 ? canvasPoint(event) : null;
+  if (point && creation.press(point)) return;
   if (event.evt.button === 0 && event.target === event.target.getStage()) {
     boardStore.select(null);
   }
@@ -230,6 +211,11 @@ onUnmounted(() => {
         @select="(id: string) => boardStore.select(id)"
         @update="updateElement"
       />
+      <TextNodes
+        @select="(id: string) => boardStore.select(id)"
+        @update="updateElement"
+        @edit="openEditor"
+      />
       <PostitNodes
         @select="(id: string) => boardStore.select(id)"
         @update="updateElement"
@@ -243,11 +229,9 @@ onUnmounted(() => {
         :vertices="polygon.vertices.value"
         :cursor="polygon.cursor.value"
       />
-      <v-layer v-if="draftConfig">
-        <v-rect v-if="shapes.draft.value?.kind === 'rectangle'" :config="draftConfig" />
-        <v-ellipse v-if="draftEllipseConfig" :config="draftEllipseConfig" />
-      </v-layer>
+      <ShapeDraftLayer :draft="shapes.draft.value" />
     </v-stage>
+    <TextEditor />
   </div>
 </template>
 

@@ -27,6 +27,19 @@ Fonctionnalité: Mode Création du Board
     Alors l'image est affichée avec les dimensions et la position souhaitées pour tous les participants
 
   Scénario: Ajout de texte
+    Étant donné que "Bob" est membre de la squad et ouvre le board "Rétro Test"
     Quand j'ajoute un bloc de texte avec le contenu "Points Positifs"
     Et que je le place en haut d'une zone
     Alors le texte est visible par tous les participants connectés
+
+  Scénario: Un double-clic rouvre l'édition du texte
+    Étant donné qu'un bloc de texte "Brouillon" existe sur le board
+    Quand je double-clique sur le bloc de texte
+    Et que je remplace le contenu par "Version finale" puis j'appuie sur la touche Échap
+    Alors le contenu du bloc de texte est "Version finale"
+
+  Scénario: Modifier la taille du texte
+    Étant donné qu'un bloc de texte "Titre" existe sur le board
+    Quand je sélectionne le bloc de texte
+    Et que je modifie la taille du texte à 32
+    Alors la taille du texte est enregistrée en base de données

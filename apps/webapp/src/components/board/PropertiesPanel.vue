@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import type { BoardElement, ElementPatch, PostitElement, ShapeElement } from '@retro/shared-types';
+import type { BoardElement, ElementPatch, PostitElement, ShapeElement, TextElement } from '@retro/shared-types';
 import { getSocket } from '../../services/socket';
 import { useAuthStore } from '../../stores/auth';
 import { useBoardStore } from '../../stores/board';
@@ -19,6 +19,9 @@ const shape = computed<ShapeElement | null>(() =>
 );
 const postit = computed<PostitElement | null>(() =>
   selected.value?.type === 'POSTIT' && boardStore.mode === 'presentation' ? selected.value : null,
+);
+const text = computed(() =>
+  selected.value?.type === 'TEXT' && boardStore.mode === 'creation' ? selected.value : null,
 );
 const isAuthor = computed(() => postit.value?.ownerId === auth.currentUser?.id);
 const canDelete = computed(() => isAuthor.value || boardStore.isOwner);
@@ -71,7 +74,17 @@ function remove() {
 </script>
 
 <template>
-  <aside v-if="shape" class="properties" data-testid="properties-panel" :data-element-type="shape.shapeType">
+  <aside v-if="text" class="properties" data-testid="properties-panel" data-element-type="text">
+    <label>
+      Taille de police
+      <input data-testid="prop-font-size" type="number" min="8" max="96" :value="text.fontSize" @change="(e) => send({ fontSize: Number((e.target as HTMLInputElement).value) } as ElementPatch)" />
+    </label>
+    <label>
+      Couleur du texte
+      <input data-testid="prop-font-color" type="color" :value="text.fontColor" @change="(e) => send({ fontColor: (e.target as HTMLInputElement).value } as ElementPatch)" />
+    </label>
+  </aside>
+  <aside v-else-if="shape" class="properties" data-testid="properties-panel" :data-element-type="shape.shapeType">
     <label>
       Couleur de fond
       <input data-testid="prop-fill-color" type="color" :value="shape.fillColor" @change="onFillColor" />
