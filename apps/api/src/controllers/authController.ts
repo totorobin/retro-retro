@@ -42,6 +42,7 @@ export function logout(req: Request, res: Response, next: NextFunction): void {
       next(error);
       return;
     }
+    res.clearCookie('mock_user_id', { path: '/' });
     req.session.destroy(() => {
       res.status(204).end();
     });

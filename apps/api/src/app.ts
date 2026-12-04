@@ -6,6 +6,7 @@ import { mockAuth } from './middlewares/mockAuth';
 import { errorHandler } from './middlewares/errorHandler';
 import { authRoutes } from './routes/auth.routes';
 import { apiRoutes } from './routes/api.routes';
+import { testRoutes } from './routes/test.routes';
 
 export function createApp() {
   const app = express();
@@ -17,6 +18,7 @@ export function createApp() {
   app.use(passport.session());
   app.use('/uploads', express.static(env.uploadsDir));
   app.use(authRoutes);
+  if (env.isMockAuthEnabled) app.use('/api', testRoutes);
   app.use('/api', apiRoutes);
   app.use(errorHandler);
   return app;

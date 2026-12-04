@@ -23,6 +23,7 @@ Fonctionnalité: Authentification via Google OAuth2
 
   Scénario: Déconnexion
     Étant donné que je suis connecté à l'application
+    Et que je suis sur la page d'accueil d'une squad
     Quand j'ouvre le menu burger de l'entête
     Et que je sélectionne "Se déconnecter"
     Alors ma session est fermée
