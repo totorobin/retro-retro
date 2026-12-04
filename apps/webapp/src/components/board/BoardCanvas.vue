@@ -2,17 +2,20 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import type { ElementPatch } from '@retro/shared-types';
+import { api } from '../../api';
 import { getSocket } from '../../services/socket';
 import { useLaserDrawing } from '../../composables/useLaserDrawing';
 import { geometryOf, useShapeDraft } from '../../composables/useShapeDraft';
 import { usePolygonDraft } from '../../composables/usePolygonDraft';
 import { useShapePersistence } from '../../composables/useShapePersistence';
+import { usePostitActions } from '../../composables/usePostitActions';
 import { useCursorBroadcast } from '../../composables/useCursorBroadcast';
 import { MAX_SCALE, MIN_SCALE, useBoardStore } from '../../stores/board';
 import BoardElements from './BoardElements.vue';
 import RemoteCursors from './RemoteCursors.vue';
 import LaserLayer from './LaserLayer.vue';
 import PolygonDraftLayer from './PolygonDraftLayer.vue';
+import PostitNodes from './PostitNodes.vue';
 import { laserStrokes } from '../../composables/laserStrokes';
 import { useAuthStore } from '../../stores/auth';
 import { usePresenceStore } from '../../stores/presence';
@@ -34,6 +37,7 @@ const laser = useLaserDrawing(
 );
 const broadcastCursor = useCursorBroadcast(() => boardStore.board?.id ?? null);
 const persistence = useShapePersistence();
+const postits = usePostitActions();
 const shapes = useShapeDraft(() => boardStore.viewport.scale, persistence.rectangleOrCircle);
 const polygon = usePolygonDraft(() => boardStore.viewport.scale, persistence.polygon);
 
@@ -56,6 +60,15 @@ const stageConfig = computed(() => ({
   onMouseleave: onMouseup,
   onDblclick: onDoubleClick,
 }));
+
+/** Post-its verrouillés et post-its dont le texte n'est pas lisible par l'utilisateur courant. */
+const lockedCount = computed(() => boardStore.elementList.filter((el) => el.type === 'POSTIT' && el.lockedBy).length);
+const hiddenTextCount = computed(
+  () =>
+    boardStore.elementList.filter(
+      (el) => el.type === 'POSTIT' && !el.isTextVisible && el.ownerId !== auth.currentUser?.id,
+    ).length,
+);
 
 const draftConfig = computed(() => {
   const d = shapes.draft.value;
@@ -108,6 +121,11 @@ function onMousedown(event: KonvaEventObject<MouseEvent>): void {
   if (event.evt.button === 0 && boardStore.tool === 'laser' && boardStore.mode === 'presentation') {
     const point = canvasPoint(event);
     if (point) laser.start(point);
+    return;
+  }
+  if (event.evt.button === 0 && boardStore.tool === 'postit' && boardStore.mode === 'presentation') {
+    const point = canvasPoint(event);
+    if (point) void postits.create(point);
     return;
   }
   if (event.evt.button === 0 && boardStore.tool === 'polygon' && boardStore.mode === 'creation') {
@@ -199,6 +217,8 @@ onUnmounted(() => {
     :data-cursor-count="Object.keys(presence.cursors).length"
     :data-selected-id="boardStore.selectedId ?? ''"
     :data-laser-count="laserStrokes.length"
+    :data-locked-count="lockedCount"
+    :data-hidden-text-count="hiddenTextCount"
     :data-highlighted-user="presence.highlightedUserId ?? ''"
     @contextmenu.prevent
   >
@@ -209,6 +229,12 @@ onUnmounted(() => {
       <BoardElements
         @select="(id: string) => boardStore.select(id)"
         @update="updateElement"
+      />
+      <PostitNodes
+        @select="(id: string) => boardStore.select(id)"
+        @update="updateElement"
+        @lock="postits.lock"
+        @unlock="postits.unlock"
       />
       <LaserLayer />
       <RemoteCursors />

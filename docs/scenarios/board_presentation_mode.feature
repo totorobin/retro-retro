@@ -9,28 +9,37 @@ Fonctionnalité: Mode Présentation et Post-its
     Et que j'accède à un board en mode "Présentation"
 
   Scénario: Création et modification d'un post-it personnel
+    Étant donné que "Bob" est membre de la squad et ouvre le board "Rétro Test"
     Quand je sélectionne l'outil post-it
     Et que je saisis le texte "On a bien progressé sur le sprint"
     Alors le post-it est créé sur le board
     Et le texte n'est lisible que par moi (son créateur) par défaut
+    Et pour "Bob", le texte du post-it est masqué
 
   Scénario: Dévoiler ses post-its personnels
-    Étant donné que j'ai créé plusieurs post-its privés
+    Étant donné que "Bob" est membre de la squad et ouvre le board "Rétro Test"
+    Et que j'ai créé plusieurs post-its privés
     Quand j'actionne le switch "Tout dévoiler" en bas au centre
     Alors l'ensemble de mes post-its deviennent lisibles pour tous les participants
 
   Scénario: Verrouillage d'un post-it lors de l'interaction
-    Étant donné qu'un autre utilisateur "Alice" est connecté
-    Quand je commence à déplacer un post-it existant
+    Étant donné que "Bob" est membre de la squad et ouvre le board "Rétro Test"
+    Et qu'un post-it de "Bob" existe sur le board
+    Quand je commence à déplacer le post-it
     Alors j'en prends le contrôle exclusif (verrouillage temporaire)
-    Et l'élément est visuellement marqué comme verrouillé pour "Alice"
-    Et "Alice" ne peut pas modifier ce post-it pendant que je le déplace
+    Et l'élément est visuellement marqué comme verrouillé pour "Bob"
+    Et "Bob" ne peut pas modifier ce post-it pendant que je le déplace
+    Quand je relâche le post-it
+    Alors le verrou du post-it est libéré
 
   Scénario: Réactions sur les post-its
-    Quand j'ajoute un smiley "Pouce levé" sous un post-it d'Alice
-    Alors le smiley est affiché sous le post-it
-    Quand un autre utilisateur ajoute également un smiley "Pouce levé" sur ce même post-it
-    Alors un compteur d'incrément s'affiche à côté du smiley
+    Étant donné que "Bob" est membre de la squad et ouvre le board "Rétro Test"
+    Et qu'un post-it de "Bob" existe sur le board
+    Quand je sélectionne le post-it de "Bob"
+    Et que j'ajoute un smiley "Pouce levé" sous ce post-it
+    Alors le smiley "Pouce levé" est affiché sous le post-it
+    Quand "Bob" ajoute également un smiley "Pouce levé" sur ce même post-it
+    Alors un compteur d'incrément "2" s'affiche à côté du smiley
 
   Scénario: Utilisation du trait laser
     Étant donné que "Bob" est membre de la squad et ouvre le board "Rétro Test"

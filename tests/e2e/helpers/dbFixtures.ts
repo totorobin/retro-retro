@@ -192,3 +192,34 @@ export async function addMemberToSquad(squadId: string, userId: string): Promise
       { $push: { members: { userId: new Types.ObjectId(userId), role: 'member', joinedAt: new Date() } } } as never,
     );
 }
+
+/** Insère un post-it directement en base (créateur, position, visibilité du texte). */
+export async function createPostit(input: {
+  boardId: string;
+  ownerId: string;
+  x: number;
+  y: number;
+  text?: string;
+  isTextVisible?: boolean;
+}): Promise<string> {
+  const now = new Date();
+  const { insertedId } = await db()
+    .collection('boardelements')
+    .insertOne({
+      boardId: new Types.ObjectId(input.boardId),
+      type: 'POSTIT',
+      ownerId: new Types.ObjectId(input.ownerId),
+      x: input.x,
+      y: input.y,
+      text: input.text ?? '',
+      isTextVisible: input.isTextVisible ?? false,
+      color: '#fff59d',
+      width: 200,
+      height: 200,
+      lockedBy: null,
+      reactions: [],
+      createdAt: now,
+      updatedAt: now,
+    });
+  return insertedId.toHexString();
+}

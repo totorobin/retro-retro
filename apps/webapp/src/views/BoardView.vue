@@ -83,6 +83,9 @@ async function leaveBoard() {
 
     <main class="board-page__main">
       <p v-if="loadError" role="alert" class="board-page__error">{{ loadError }}</p>
+      <p v-if="boardStore.notice" class="board-page__notice" data-testid="board-notice" role="status" @click="boardStore.notice = null">
+        {{ boardStore.notice }}
+      </p>
       <template v-else>
         <BoardCanvas />
         <ToolbarLeft />
@@ -113,6 +116,18 @@ async function leaveBoard() {
   position: absolute;
   inset: 0;
   background: var(--color-canvas-bg);
+}
+.board-page__notice {
+  position: absolute;
+  top: var(--space-4);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--color-surface);
+  border: 1px solid var(--color-warning);
+  color: var(--color-warning);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  z-index: 20;
 }
 .board-page__error {
   padding: var(--space-4);

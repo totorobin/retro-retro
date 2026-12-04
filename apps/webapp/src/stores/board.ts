@@ -35,6 +35,8 @@ export const useBoardStore = defineStore('board', () => {
   const selectedId = ref<string | null>(null);
   const viewport = ref<Viewport>({ x: 0, y: 0, scale: 1 });
   const stamp = ref<{ stampType: 'avatar' | 'emoji' | 'symbol'; value: string } | null>(null);
+  /** Message discret affiché au participant (ex. verrou refusé, action interdite). */
+  const notice = ref<string | null>(null);
 
   const isOwner = computed(() => board.value !== null && authStore.currentUser?.id === board.value.ownerId);
   const elementList = computed(() => Object.values(elements.value));
@@ -88,6 +90,7 @@ export const useBoardStore = defineStore('board', () => {
   }
 
   function reset(): void {
+    notice.value = null;
     board.value = null;
     elements.value = {};
     selectedId.value = null;
@@ -103,6 +106,7 @@ export const useBoardStore = defineStore('board', () => {
     mode,
     tool,
     stamp,
+    notice,
     selectedId,
     viewport,
     isOwner,

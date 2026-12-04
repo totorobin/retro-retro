@@ -57,6 +57,8 @@ l'API REST (`GET /api/boards/:id`) ou la base (`tests/e2e/helpers/dbFixtures.ts`
 | `data-laser-count` | nombre de traits laser actifs |
 | `data-selected-id` | identifiant de l'élément sélectionné (vide sinon) |
 | `data-highlighted-user` | identifiant de l'utilisateur mis en évidence (vide sinon) |
+| `data-locked-count` | nombre de post-its verrouillés par quelqu'un |
+| `data-hidden-text-count` | nombre de post-its dont le texte n'est pas lisible par l'utilisateur courant |
 
 Coordonnées écran d'un point canevas `(cx, cy)` : `screenX = rect.left + data.x + cx * scale`,
 `screenY = rect.top + data.y + cy * scale` (rect = `getBoundingClientRect()` du conteneur).
