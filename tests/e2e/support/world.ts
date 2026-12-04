@@ -18,6 +18,8 @@ export class RetroWorld extends World {
   contexts = new Map<string, BrowserContext>();
   pages = new Map<string, Page>();
   currentActor = '';
+  /** Instantané du viewport du board (zoom et position) pris avant une action. */
+  viewportSnapshot: { scale: number; x: number; y: number } | null = null;
   /** Profil Google simulé pour le scénario d'authentification. */
   pendingGoogleProfile: { googleId: string; email: string; firstName: string; lastName: string } | null = null;
 

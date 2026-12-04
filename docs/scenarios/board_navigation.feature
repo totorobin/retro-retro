@@ -14,6 +14,16 @@ Fonctionnalité: Navigation et Interface Globale du Board
     Quand je maintiens le clic droit et déplace la souris
     Alors la vue se déplace sur la surface infinie du board
 
+  Scénario: Le zoom est centré sur la position du curseur
+    Quand je place le curseur au centre du board puis je zoome à la molette
+    Alors le point du board sous le curseur reste à la même position
+
+  Scénario: Le zoom est borné entre 0.1x et 5x
+    Quand je zoome fortement à la molette
+    Alors le zoom est plafonné à 5x
+    Quand je dézoome fortement à la molette
+    Alors le zoom est plancher à 0.1x
+
   Scénario: Utilisation de la Mini-map
     Quand je clique sur un point spécifique de la mini-map en bas à droite
     Alors la vue principale se déplace immédiatement vers cette zone du board

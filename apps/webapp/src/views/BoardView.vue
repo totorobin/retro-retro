@@ -8,6 +8,7 @@ import { useThemeStore } from '../stores/theme';
 import { useBoardSocket } from '../composables/useBoardSocket';
 import AppHeader from '../components/AppHeader.vue';
 import ModeSwitch from '../components/board/ModeSwitch.vue';
+import BoardCanvas from '../components/board/BoardCanvas.vue';
 import ToolbarLeft from '../components/board/ToolbarLeft.vue';
 import RevealSwitch from '../components/board/RevealSwitch.vue';
 
@@ -64,22 +65,10 @@ async function leaveBoard() {
     <main class="board-page__main">
       <p v-if="loadError" role="alert" class="board-page__error">{{ loadError }}</p>
       <template v-else>
+        <BoardCanvas />
         <ToolbarLeft />
         <RevealSwitch />
       </template>
-      <div
-        v-if="!loadError"
-        class="board-canvas"
-        data-testid="board-canvas"
-        :data-scale="boardStore.viewport.scale"
-        :data-x="boardStore.viewport.x"
-        :data-y="boardStore.viewport.y"
-        :data-element-count="boardStore.elementList.length"
-        data-cursor-count="0"
-        data-laser-count="0"
-        data-selected-id=""
-        data-highlighted-user=""
-      />
     </main>
   </div>
 </template>
