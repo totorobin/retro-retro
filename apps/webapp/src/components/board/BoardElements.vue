@@ -2,16 +2,22 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import type { BoardElement, ElementPatch, ShapeElement } from '@retro/shared-types';
 import { useBoardStore } from '../../stores/board';
+import { usePresenceStore } from '../../stores/presence';
 
 /** Rendu Konva des éléments (tâche 0010 : rectangles) et transformer de sélection. */
 const emit = defineEmits<{ update: [id: string, changes: ElementPatch]; select: [id: string] }>();
 const boardStore = useBoardStore();
+const presence = usePresenceStore();
 const transformer = ref<{ getNode(): any } | null>(null);
 
 const rectangles = computed(() =>
   boardStore.elementList.filter((el): el is ShapeElement => el.type === 'SHAPE' && el.shapeType === 'rectangle'),
 );
 const editable = computed(() => boardStore.mode === 'creation');
+
+function isDimmed(el: BoardElement): boolean {
+  return presence.highlightedUserId !== null && el.ownerId !== presence.highlightedUserId;
+}
 
 function config(el: ShapeElement) {
   return {
@@ -22,7 +28,8 @@ function config(el: ShapeElement) {
     width: el.width,
     height: el.height,
     fill: el.fillColor,
-    opacity: el.fillOpacity,
+    // Mise en évidence d'un participant : le reste du board est assombri (tâche 0011).
+    opacity: isDimmed(el) ? el.fillOpacity * 0.25 : el.fillOpacity,
     stroke: el.strokeColor ?? undefined,
     strokeWidth: el.strokeWidth,
     draggable: editable.value,

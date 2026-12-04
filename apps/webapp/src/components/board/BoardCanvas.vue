@@ -6,6 +6,8 @@ import { api } from '../../api';
 import { getSocket } from '../../services/socket';
 import { MAX_SCALE, MIN_SCALE, useBoardStore } from '../../stores/board';
 import BoardElements from './BoardElements.vue';
+import RemoteCursors from './RemoteCursors.vue';
+import { usePresenceStore } from '../../stores/presence';
 
 /**
  * Canevas infini du board (ADR-0017 : Konva via vue-konva).
@@ -16,6 +18,9 @@ import BoardElements from './BoardElements.vue';
 const WHEEL_FACTOR = 1.05;
 const MIN_DRAW_SIZE_PX = 10;
 const boardStore = useBoardStore();
+const presence = usePresenceStore();
+const CURSOR_INTERVAL_MS = 33;
+let lastCursorSentAt = 0;
 
 const width = ref(window.innerWidth);
 const height = ref(window.innerHeight);
@@ -104,6 +109,7 @@ function onMousedown(event: KonvaEventObject<MouseEvent>): void {
 function onMousemove(event: KonvaEventObject<MouseEvent>): void {
   const point = canvasPoint(event);
   if (!point) return;
+  sendCursor(point);
   if (draft.value) {
     draft.value = { ...draft.value, x1: point.x, y1: point.y };
     return;
@@ -112,6 +118,14 @@ function onMousemove(event: KonvaEventObject<MouseEvent>): void {
   const { x, y } = boardStore.viewport;
   boardStore.setViewport({ x: x + point.screen.x - lastPointer.x, y: y + point.screen.y - lastPointer.y });
   lastPointer = point.screen;
+}
+
+/** Diffuse la position du curseur dans le repère du canevas, à ~30 images par seconde (ADR-0015). */
+function sendCursor(point: { x: number; y: number }): void {
+  const now = performance.now();
+  if (now - lastCursorSentAt < CURSOR_INTERVAL_MS || !boardStore.board) return;
+  lastCursorSentAt = now;
+  getSocket().emit('cursor:move', { boardId: boardStore.board.id, x: point.x, y: point.y });
 }
 
 function onMouseup(): void {
@@ -178,10 +192,10 @@ onUnmounted(() => {
     :data-x="boardStore.viewport.x"
     :data-y="boardStore.viewport.y"
     :data-element-count="boardStore.elementList.length"
-    data-cursor-count="0"
+    :data-cursor-count="Object.keys(presence.cursors).length"
     data-laser-count="0"
     :data-selected-id="boardStore.selectedId ?? ''"
-    data-highlighted-user=""
+    :data-highlighted-user="presence.highlightedUserId ?? ''"
     @contextmenu.prevent
   >
     <v-stage :config="stageConfig">
@@ -192,6 +206,7 @@ onUnmounted(() => {
         @select="(id: string) => boardStore.select(id)"
         @update="updateElement"
       />
+      <RemoteCursors />
       <v-layer v-if="draftConfig">
         <v-rect :config="draftConfig" />
       </v-layer>

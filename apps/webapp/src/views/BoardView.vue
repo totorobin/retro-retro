@@ -13,6 +13,8 @@ import BoardCanvas from '../components/board/BoardCanvas.vue';
 import ToolbarLeft from '../components/board/ToolbarLeft.vue';
 import RevealSwitch from '../components/board/RevealSwitch.vue';
 import PropertiesPanel from '../components/board/PropertiesPanel.vue';
+import ParticipantList from '../components/board/ParticipantList.vue';
+import { usePresenceStore } from '../stores/presence';
 
 /**
  * Tâche 0006 : structure du board — entête (menu burger, titre), zone centrale, connexion Socket.io.
@@ -22,6 +24,7 @@ const route = useRoute();
 const router = useRouter();
 const boardStore = useBoardStore();
 const theme = useThemeStore();
+const presenceStore = usePresenceStore();
 const loadError = ref('');
 const showShare = ref(false);
 const boardId = computed(() => String(route.params.boardId));
@@ -40,6 +43,7 @@ onMounted(async () => {
 onUnmounted(() => {
   getSocket().emit('board:leave', { boardId: boardId.value });
   boardStore.reset();
+  presenceStore.reset();
 });
 
 async function leaveBoard() {
@@ -75,6 +79,7 @@ async function leaveBoard() {
         <ToolbarLeft />
         <RevealSwitch />
         <PropertiesPanel />
+        <ParticipantList />
       </template>
     </main>
 

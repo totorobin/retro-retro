@@ -1,5 +1,6 @@
 import { onMounted, onUnmounted } from 'vue';
-import type { BoardElement, BoardMode, ElementPatch } from '@retro/shared-types';
+import type { BoardElement, BoardMode, Cursor, ElementPatch, PublicUser } from '@retro/shared-types';
+import { usePresenceStore } from '../stores/presence';
 import { getSocket } from '../services/socket';
 import { useBoardStore } from '../stores/board';
 
@@ -9,6 +10,7 @@ import { useBoardStore } from '../stores/board';
  */
 export function useBoardSocket(boardId: () => string) {
   const boardStore = useBoardStore();
+  const presence = usePresenceStore();
 
   const onModeChanged = (payload: { boardId: string; mode: BoardMode }) => {
     if (payload.boardId === boardId()) boardStore.setMode(payload.mode);
@@ -24,8 +26,25 @@ export function useBoardSocket(boardId: () => string) {
     boardStore.removeElement(payload.elementId);
   };
 
+  const onParticipants = (payload: { boardId: string; participants: PublicUser[] }) => {
+    if (payload.boardId === boardId()) presence.setParticipants(payload.participants);
+  };
+  const onUserJoined = (payload: { boardId: string; user: PublicUser }) => {
+    if (payload.boardId === boardId()) presence.userJoined(payload.user);
+  };
+  const onUserLeft = (payload: { boardId: string; userId: string }) => {
+    if (payload.boardId === boardId()) presence.userLeft(payload.userId);
+  };
+  const onCursor = (payload: Cursor & { boardId: string }) => {
+    if (payload.boardId === boardId()) presence.moveCursor(payload);
+  };
+
   onMounted(() => {
     const socket = getSocket();
+    socket.on('board:participants', onParticipants);
+    socket.on('board:userJoined', onUserJoined);
+    socket.on('board:userLeft', onUserLeft);
+    socket.on('cursor:update', onCursor);
     socket.on('board:modeChanged', onModeChanged);
     socket.on('element:create', onElementCreate);
     socket.on('element:update', onElementUpdate);
@@ -34,6 +53,10 @@ export function useBoardSocket(boardId: () => string) {
 
   onUnmounted(() => {
     const socket = getSocket();
+    socket.off('board:participants', onParticipants);
+    socket.off('board:userJoined', onUserJoined);
+    socket.off('board:userLeft', onUserLeft);
+    socket.off('cursor:update', onCursor);
     socket.off('board:modeChanged', onModeChanged);
     socket.off('element:create', onElementCreate);
     socket.off('element:update', onElementUpdate);

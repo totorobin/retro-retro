@@ -29,6 +29,10 @@ export const usePresenceStore = defineStore('presence', () => {
     cursors.value = rest;
   }
 
+  function setCursorsCount(): number {
+    return Object.keys(cursors.value).length;
+  }
+
   function moveCursor(cursor: Cursor): void {
     cursors.value = { ...cursors.value, [cursor.userId]: cursor };
   }
@@ -51,6 +55,7 @@ export const usePresenceStore = defineStore('presence', () => {
     userJoined,
     userLeft,
     moveCursor,
+    setCursorsCount,
     toggleHighlight,
     reset,
   };
