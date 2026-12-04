@@ -1,40 +1,95 @@
 <script setup lang="ts">
-/* Squelette : le canevas Konva, la présence et les outils sont implémentés dans les tâches 0006 à 0021. */
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '../api';
+import { getSocket } from '../services/socket';
 import { useBoardStore } from '../stores/board';
+import { useThemeStore } from '../stores/theme';
+import AppHeader from '../components/AppHeader.vue';
 
+/**
+ * Tâche 0006 : structure du board — entête (menu burger, titre), zone centrale, connexion Socket.io.
+ * Le canevas, la présence et les outils sont complétés par les tâches suivantes.
+ */
 const route = useRoute();
 const router = useRouter();
 const boardStore = useBoardStore();
+const theme = useThemeStore();
 const loadError = ref('');
+const boardId = computed(() => String(route.params.boardId));
 
 onMounted(async () => {
   try {
-    boardStore.load(await api.getBoard(String(route.params.boardId)));
+    boardStore.load(await api.getBoard(boardId.value));
   } catch {
     loadError.value = 'Board introuvable ou accès refusé';
+    return;
   }
+  getSocket().emit('board:join', { boardId: boardId.value });
 });
 
-function leave() {
-  void router.push('/');
+onUnmounted(() => {
+  getSocket().emit('board:leave', { boardId: boardId.value });
+  boardStore.reset();
+});
+
+async function leaveBoard() {
+  const squadId = boardStore.board?.squadId;
+  getSocket().emit('board:leave', { boardId: boardId.value });
+  await router.push(squadId ? `/squad/${squadId}` : '/');
 }
 </script>
 
 <template>
-  <main class="board-page">
-    <p v-if="loadError" role="alert">{{ loadError }}</p>
-    <h1 v-else data-testid="board-title">{{ boardStore.board?.title }}</h1>
-    <button type="button" data-testid="leave-board" @click="leave">Quitter le board</button>
-  </main>
+  <div class="board-page">
+    <AppHeader :title="boardStore.board?.title ?? ''" title-testid="board-title">
+      <template #menu>
+        <button type="button" class="burger-item" data-testid="menu-leave-board" @click="leaveBoard">
+          Quitter le board
+        </button>
+        <button type="button" class="burger-item" data-testid="menu-theme" @click="theme.toggle()">
+          {{ theme.effective === 'dark' ? 'Light Mode' : 'Dark Mode' }}
+        </button>
+      </template>
+    </AppHeader>
+
+    <main class="board-page__main">
+      <p v-if="loadError" role="alert" class="board-page__error">{{ loadError }}</p>
+      <div
+        v-else
+        class="board-canvas"
+        data-testid="board-canvas"
+        :data-scale="boardStore.viewport.scale"
+        :data-x="boardStore.viewport.x"
+        :data-y="boardStore.viewport.y"
+        :data-element-count="boardStore.elementList.length"
+        data-cursor-count="0"
+        data-laser-count="0"
+        data-selected-id=""
+        data-highlighted-user=""
+      />
+    </main>
+  </div>
 </template>
 
 <style scoped>
 .board-page {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.board-page__main {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+.board-canvas {
+  position: absolute;
+  inset: 0;
+  background: var(--color-canvas-bg);
+}
+.board-page__error {
   padding: var(--space-4);
-  display: grid;
-  gap: var(--space-3);
+  color: var(--color-error);
 }
 </style>

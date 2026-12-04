@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import AppBurgerMenu from './AppBurgerMenu.vue';
 
-defineProps<{ title: string }>();
+withDefaults(defineProps<{ title: string; titleTestid?: string }>(), { titleTestid: 'header-title' });
 </script>
 
 <template>
@@ -10,7 +10,7 @@ defineProps<{ title: string }>();
       <AppBurgerMenu>
         <slot name="menu" />
       </AppBurgerMenu>
-      <h1 class="app-header__title" data-testid="header-title">{{ title }}</h1>
+      <h1 class="app-header__title" :data-testid="titleTestid">{{ title }}</h1>
     </div>
     <div class="app-header__center">
       <slot name="center" />
