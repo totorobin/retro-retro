@@ -1,5 +1,5 @@
 # language: fr
-Fonctionnalité: Création et modification des formes (rectangle)
+Fonctionnalité: Création et modification des formes (rectangle, cercle, ovale)
   En tant que participant en mode Création,
   Je veux dessiner et modifier des rectangles sur le board,
   Afin de structurer l'espace de la rétrospective.
@@ -53,3 +53,14 @@ Fonctionnalité: Création et modification des formes (rectangle)
     Et que je passe le board en mode "Présentation" via le switch en haut au centre
     Quand je tente de déplacer le rectangle
     Alors la position du rectangle en base de données est inchangée
+
+  Scénario: Dessiner un cercle ou un ovale par glisser-déposer
+    Quand j'utilise l'outil de création de cercle
+    Et que je dessine un cercle ovale sur le board
+    Alors un cercle est créé sur le board
+    Et le cercle est enregistré en base de données
+
+  Scénario: Maintenir Maj contraint le tracé à un cercle parfait
+    Quand j'utilise l'outil de création de cercle
+    Et que je dessine un cercle ovale en maintenant la touche Maj
+    Alors le cercle enregistré a le même rayon horizontal et vertical

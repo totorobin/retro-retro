@@ -5,6 +5,7 @@ import type { ElementPatch } from '@retro/shared-types';
 import { api } from '../../api';
 import { getSocket } from '../../services/socket';
 import { useLaserDrawing } from '../../composables/useLaserDrawing';
+import { geometryOf, useShapeDraft, type ShapeGeometry } from '../../composables/useShapeDraft';
 import { useCursorBroadcast } from '../../composables/useCursorBroadcast';
 import { MAX_SCALE, MIN_SCALE, useBoardStore } from '../../stores/board';
 import BoardElements from './BoardElements.vue';
@@ -30,11 +31,11 @@ const laser = useLaserDrawing(
   () => auth.currentUser?.id ?? null,
 );
 const broadcastCursor = useCursorBroadcast(() => boardStore.board?.id ?? null);
+const shapes = useShapeDraft(() => boardStore.viewport.scale, persistShape);
 
 const width = ref(window.innerWidth);
 const height = ref(window.innerHeight);
 const panning = ref(false);
-const draft = ref<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
 let lastPointer = { x: 0, y: 0 };
 
 const stageConfig = computed(() => ({
@@ -52,18 +53,17 @@ const stageConfig = computed(() => ({
 }));
 
 const draftConfig = computed(() => {
-  const d = draft.value;
+  const d = shapes.draft.value;
   if (!d) return null;
-  return {
-    x: Math.min(d.x0, d.x1),
-    y: Math.min(d.y0, d.y1),
-    width: Math.abs(d.x1 - d.x0),
-    height: Math.abs(d.y1 - d.y0),
-    stroke: '#4169e1',
-    dash: [6, 4],
-    strokeWidth: 1.5,
-    listening: false,
-  };
+  const g = geometryOf(d);
+  return { x: g.x, y: g.y, width: g.width, height: g.height, stroke: '#4169e1', dash: [6, 4], strokeWidth: 1.5, listening: false };
+});
+
+const draftEllipseConfig = computed(() => {
+  const d = shapes.draft.value;
+  if (!d || d.kind !== 'circle') return null;
+  const g = geometryOf(d);
+  return { x: g.x, y: g.y, radiusX: g.radiusX, radiusY: g.radiusY, stroke: '#4169e1', dash: [6, 4], strokeWidth: 1.5, listening: false };
 });
 
 /** Couleur de fond lue depuis le thème (ADR-0006 : aucune couleur codée en dur). */
@@ -105,9 +105,10 @@ function onMousedown(event: KonvaEventObject<MouseEvent>): void {
     if (point) laser.start(point);
     return;
   }
-  if (event.evt.button === 0 && boardStore.tool === 'rectangle' && boardStore.mode === 'creation') {
+  const shapeKind = boardStore.tool === 'rectangle' || boardStore.tool === 'circle' ? boardStore.tool : null;
+  if (event.evt.button === 0 && shapeKind && boardStore.mode === 'creation') {
     const point = canvasPoint(event);
-    if (point) draft.value = { x0: point.x, y0: point.y, x1: point.x, y1: point.y };
+    if (point) shapes.start(point, shapeKind);
     return;
   }
   if (event.evt.button === 0 && event.target === event.target.getStage()) {
@@ -128,8 +129,8 @@ function onMousemove(event: KonvaEventObject<MouseEvent>): void {
     return;
   }
   broadcastCursor(point);
-  if (draft.value) {
-    draft.value = { ...draft.value, x1: point.x, y1: point.y };
+  if (shapes.draft.value) {
+    shapes.move(point, event.evt.shiftKey);
     return;
   }
   if (!panning.value) return;
@@ -141,24 +142,14 @@ function onMousemove(event: KonvaEventObject<MouseEvent>): void {
 function onMouseup(): void {
   laser.stop();
   panning.value = false;
-  if (draft.value) void finishDraft();
+  void shapes.finish();
 }
 
-async function finishDraft(): Promise<void> {
-  const d = draft.value;
-  draft.value = null;
-  if (!d || !boardStore.board) return;
-  const { scale } = boardStore.viewport;
-  const width = Math.abs(d.x1 - d.x0);
-  const height = Math.abs(d.y1 - d.y0);
-  if (width * scale < MIN_DRAW_SIZE_PX || height * scale < MIN_DRAW_SIZE_PX) return;
+async function persistShape(g: ShapeGeometry): Promise<void> {
+  if (!boardStore.board) return;
   const created = await api.createElement(boardStore.board.id, {
     type: 'SHAPE',
-    shapeType: 'rectangle',
-    x: Math.min(d.x0, d.x1),
-    y: Math.min(d.y0, d.y1),
-    width,
-    height,
+    ...g,
     fillColor: '#4169e1',
     fillOpacity: 0.3,
     strokeColor: null,
@@ -177,7 +168,7 @@ function updateElement(id: string, changes: ElementPatch): void {
 
 function onKeydown(event: KeyboardEvent): void {
   if (event.key !== 'Escape') return;
-  draft.value = null;
+  shapes.cancel();
   boardStore.select(null);
   boardStore.setTool('select');
 }
@@ -220,7 +211,8 @@ onUnmounted(() => {
       <LaserLayer />
       <RemoteCursors />
       <v-layer v-if="draftConfig">
-        <v-rect :config="draftConfig" />
+        <v-rect v-if="shapes.draft.value?.kind === 'rectangle'" :config="draftConfig" />
+        <v-ellipse v-if="draftEllipseConfig" :config="draftEllipseConfig" />
       </v-layer>
     </v-stage>
   </div>

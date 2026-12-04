@@ -133,3 +133,44 @@ Then(/^pour "([^"]+)", le board compte (\d+) élément$/, async function (this: 
 });
 
 export { boardLengthToScreen };
+
+/** Tâche 0014 : cercle / ovale (dessin, touche Maj, persistance). */
+
+When(/^j'utilise l'outil de création de cercle$/, async function (this: RetroWorld) {
+  await this.page.getByTestId('tool-circle').click();
+  await expect(this.page.getByTestId('tool-circle')).toHaveAttribute('aria-pressed', 'true');
+});
+
+When(/^(?:que )?je dessine un cercle ovale sur le board$/, async function (this: RetroWorld) {
+  const s = await canvasState(this.page);
+  const center = { x: s.left + 400, y: s.top + 300 };
+  await dragScreen(this, { x: center.x - 100, y: center.y - 60 }, { x: center.x + 100, y: center.y + 60 });
+});
+
+When(/^(?:que )?je dessine un cercle ovale en maintenant la touche Maj$/, async function (this: RetroWorld) {
+  const s = await canvasState(this.page);
+  const center = { x: s.left + 400, y: s.top + 300 };
+  await this.page.keyboard.down('Shift');
+  await dragScreen(this, { x: center.x - 100, y: center.y - 50 }, { x: center.x + 100, y: center.y + 50 });
+  await this.page.keyboard.up('Shift');
+});
+
+async function circles(world: RetroWorld) {
+  return (await findBoardElements(await boardId(world))).filter((el) => el.shapeType === 'circle');
+}
+
+Then(/^un cercle est créé sur le board$/, async function (this: RetroWorld) {
+  await expect.poll(async () => (await circles(this)).length).toBe(1);
+});
+
+Then(/^le cercle est enregistré en base de données$/, async function (this: RetroWorld) {
+  const [circle] = await circles(this);
+  expect(circle).toMatchObject({ type: 'SHAPE', shapeType: 'circle' });
+  expect(circle.radiusX).not.toBe(circle.radiusY);
+});
+
+Then(/^le cercle enregistré a le même rayon horizontal et vertical$/, async function (this: RetroWorld) {
+  await expect.poll(async () => (await circles(this)).length).toBe(1);
+  const [circle] = await circles(this);
+  expect(Math.round(circle.radiusX)).toBe(Math.round(circle.radiusY));
+});
