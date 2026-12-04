@@ -15,7 +15,7 @@ export const env = {
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET ?? '',
   callbackUrl: process.env.CALLBACK_URL ?? 'http://localhost:3000/auth/google/callback',
   webappUrl: process.env.WEBAPP_URL ?? 'http://localhost:3000',
-  uploadsDir: process.env.UPLOADS_DIR ?? path.resolve(process.cwd(), 'uploads'),
+  uploadsDir: process.env.UPLOADS_DIR || path.resolve(process.cwd(), 'uploads'),
   /** Mock de session réservé aux tests E2E (ADR-0020) : jamais actif en production. */
   isMockAuthEnabled: !isProduction,
   isProduction,
