@@ -17,7 +17,10 @@ export function useShapePersistence() {
 
   async function create(payload: Record<string, unknown>): Promise<void> {
     if (!boardStore.board) return;
-    boardStore.upsertElement(await api.createElement(boardStore.board.id, { type: 'SHAPE', ...DEFAULT_STYLE, ...payload }));
+    const created = await api.createElement(boardStore.board.id, { type: 'SHAPE', ...DEFAULT_STYLE, ...payload });
+    boardStore.upsertElement(created);
+    // Après création, la forme est sélectionnée : son panneau de propriétés s'affiche (tâche 0010).
+    boardStore.select(created.id);
   }
 
   return {

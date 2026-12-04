@@ -2,6 +2,8 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import type { BoardElement, ElementPatch, ShapeElement } from '@retro/shared-types';
 import { useBoardStore } from '../../stores/board';
+import { imageFor } from '../../composables/imageCache';
+import type { ImageElement } from '@retro/shared-types';
 import { usePresenceStore } from '../../stores/presence';
 
 /** Rendu Konva des éléments (tâche 0010 : rectangles) et transformer de sélection. */
@@ -13,6 +15,29 @@ const transformer = ref<{ getNode(): any } | null>(null);
 const rectangles = computed(() =>
   boardStore.elementList.filter((el): el is ShapeElement => el.type === 'SHAPE' && el.shapeType === 'rectangle'),
 );
+const images = computed(() => boardStore.elementList.filter((el): el is ImageElement => el.type === 'IMAGE'));
+
+function imageConfig(el: ImageElement, element: HTMLImageElement) {
+  return { ...baseImageConfig(el), image: element, width: el.width, height: el.height };
+}
+
+function baseImageConfig(el: ImageElement) {
+  return {
+    id: el.id,
+    name: 'element',
+    x: el.x,
+    y: el.y,
+    draggable: editable.value,
+    onClick: (event: { cancelBubble: boolean }) => {
+      event.cancelBubble = true;
+      emit('select', el.id);
+    },
+    onDragend: (event: { target: { x(): number; y(): number } }) => {
+      emit('update', el.id, { x: event.target.x(), y: event.target.y() });
+    },
+  };
+}
+
 const polygons = computed(() =>
   boardStore.elementList.filter((el): el is ShapeElement => el.type === 'SHAPE' && el.shapeType === 'polygon'),
 );
@@ -110,8 +135,11 @@ const transformerConfig = {
 };
 
 /** Attache le transformer à l'élément sélectionné (rectangles uniquement, en mode Création). */
+/** Nombre d'images déjà chargées : le transformer est rattaché quand le nœud d'une image apparaît. */
+const loadedImages = computed(() => images.value.filter((el) => imageFor(el.imageUrl)).length);
+
 watch(
-  () => [boardStore.selectedId, boardStore.mode] as const,
+  () => [boardStore.selectedId, boardStore.mode, loadedImages.value] as const,
   async ([id, mode]) => {
     await nextTick();
     const node = transformer.value?.getNode();
@@ -128,6 +156,9 @@ watch(
     <v-rect v-for="el in rectangles" :key="el.id" :config="config(el)" />
     <v-ellipse v-for="el in circles" :key="el.id" :config="ellipseConfig(el)" />
     <v-line v-for="el in polygons" :key="el.id" :config="polygonConfig(el)" />
+    <template v-for="el in images" :key="el.id">
+      <v-image v-if="imageFor(el.imageUrl)" :config="imageConfig(el, imageFor(el.imageUrl)!)" />
+    </template>
     <template v-if="selectedPolygon && editable">
       <v-circle
         v-for="handle in vertexHandles(selectedPolygon)"

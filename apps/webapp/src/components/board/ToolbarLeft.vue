@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { ref } from 'vue';
 import { useBoardStore, type Tool } from '../../stores/board';
+import { useImageImport } from '../../composables/useImageImport';
 
 /** Barre d'outils gauche : les outils dépendent du mode actif (tâche 0007). */
 const boardStore = useBoardStore();
@@ -27,6 +29,22 @@ const PRESENTATION_TOOLS: ToolDef[] = [
   { tool: 'symbol', label: 'Pastilles symboles', icon: '✓' },
 ];
 
+/** Outil image : ouvre le sélecteur de fichier, l'import se fait à la sélection (tâche 0017). */
+const fileInput = ref<HTMLInputElement | null>(null);
+const importImage = useImageImport();
+
+function onToolClick(tool: Tool) {
+  boardStore.setTool(tool);
+  if (tool === 'image') fileInput.value?.click();
+}
+
+async function onFileSelected(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (file) await importImage(file);
+}
+
 const tools = computed(() => (boardStore.mode === 'creation' ? CREATION_TOOLS : PRESENTATION_TOOLS));
 const testId = (tool: Tool) => (['avatar', 'emoji', 'symbol'].includes(tool) ? `tool-stamp-${tool}` : `tool-${tool}`);
 </script>
@@ -42,10 +60,18 @@ const testId = (tool: Tool) => (['avatar', 'emoji', 'symbol'].includes(tool) ? `
       :aria-label="def.label"
       :aria-pressed="boardStore.tool === def.tool"
       :title="def.label"
-      @click="boardStore.setTool(def.tool)"
+      @click="onToolClick(def.tool)"
     >
       <span aria-hidden="true">{{ def.icon }}</span>
     </button>
+    <input
+      ref="fileInput"
+      type="file"
+      accept="image/*"
+      data-testid="image-input"
+      class="toolbar__file"
+      @change="onFileSelected"
+    />
   </nav>
 </template>
 
@@ -74,6 +100,9 @@ const testId = (tool: Tool) => (['avatar', 'emoji', 'symbol'].includes(tool) ? `
   color: var(--color-text);
   font-size: 1.1rem;
   cursor: pointer;
+}
+.toolbar__file {
+  display: none;
 }
 .toolbar__tool[aria-pressed='true'] {
   background: var(--color-primary-light);

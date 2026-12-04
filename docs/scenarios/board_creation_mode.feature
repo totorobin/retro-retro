@@ -16,7 +16,9 @@ Fonctionnalité: Mode Création du Board
     Quand je modifie la couleur de fond et la transparence du rectangle
     Et que je définis la couleur des post-its par défaut sur "Bleu" pour cette zone
     Alors les propriétés du rectangle sont immédiatement mises à jour (LWW)
-    Et les post-its créés dans cette zone prendront la couleur "Bleu"
+    Quand je passe le board en mode "Présentation" via le switch en haut au centre
+    Et que je place un post-it dans cette zone
+    Alors les post-its créés dans cette zone prendront la couleur "Bleu"
 
   Scénario: Ajout d'une image
     Quand j'importe une image sur le board

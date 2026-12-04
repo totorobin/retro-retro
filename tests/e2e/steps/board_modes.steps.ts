@@ -18,7 +18,7 @@ Given(/^(?:que )?j'accède à un board que j'ai créé$/, async function (this: 
   await expect(this.page.getByTestId('board-title')).toHaveText('Rétro Test');
 });
 
-When(/^je passe le board en mode "([^"]+)" via le switch en haut au centre$/, async function (this: RetroWorld, label: string) {
+When(/^(?:que )?je passe le board en mode "([^"]+)" via le switch en haut au centre$/, async function (this: RetroWorld, label: string) {
   const target = MODE_VALUES[label];
   const toggle = this.page.getByTestId('mode-switch');
   if ((await toggle.getAttribute('data-mode')) !== target) await toggle.click();
