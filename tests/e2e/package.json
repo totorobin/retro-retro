@@ -1,0 +1,19 @@
+{
+  "name": "e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "cucumber-js",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "^13.1.1",
+    "@playwright/test": "^1.65.2",
+    "@retro/shared-types": "workspace:*",
+    "mongoose": "^9.13.2",
+    "playwright": "^1.65.2",
+    "tsx": "^4.23.15",
+    "typescript": "^5.8.3"
+  }
+}

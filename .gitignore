@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+reports/
+apps/api/uploads/
+apps/api/.env
+apps/webapp/*.local
+tests/e2e/.env
+*.log

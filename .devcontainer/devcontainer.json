@@ -1,0 +1,23 @@
+{
+  "name": "retro-retro",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:lts",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "postCreateCommand": "npm install -g pnpm@10 && pnpm install",
+  "postStartCommand": "docker compose up -d mongodb",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "github.copilot",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "Vue.volar",
+        "ms-vscode.vscode-typescript-next"
+      ]
+    },
+    "jetbrains": {
+      "plugins": ["com.github.copilot", "com.intellij.ml.llm", "dev.eslint.eslint", "com.jetbrains.vuejs"]
+    }
+  }
+}

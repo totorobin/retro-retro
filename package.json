@@ -1,0 +1,16 @@
+{
+  "name": "retro-retro",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Application de rétrospective agile",
+  "packageManager": "pnpm@10.0.0",
+  "scripts": {
+    "dev": "pnpm --parallel --filter api --filter webapp dev",
+    "build": "pnpm -r --filter ./apps/* build",
+    "typecheck": "pnpm -r --filter ./apps/* --filter ./libs/* typecheck",
+    "test:unit": "pnpm --filter api test",
+    "test:e2e": "pnpm --filter e2e test",
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down"
+  }
+}
