@@ -1,0 +1,103 @@
+/*
+ * THÈME — source unique des variables graphiques (ADR-0006, tâche 0003).
+ *
+ * Marque blanche : modifiez uniquement les valeurs ci-dessous pour changer la charte
+ * (couleurs, post-its, rayons, ombres). Aucune couleur ne doit être codée en dur ailleurs.
+ *
+ * Le mode sombre est automatique (préférence du navigateur) et peut être forcé via
+ * l'attribut `data-theme` posé sur <html> par le store `useThemeStore`.
+ */
+
+:root {
+  --color-primary: #4169e1; /* bleu roi */
+  --color-primary-dark: #2f4fb8;
+  --color-primary-light: #dbe4ff;
+  --color-on-primary: #ffffff;
+
+  --color-background: #faf8f3; /* blanc cassé */
+  --color-surface: #ffffff;
+  --color-text: #1b1f2a;
+  --color-text-muted: #5b6172;
+  --color-border: #d9d6cc;
+
+  --color-error: #c62828;
+  --color-success: #2e7d32;
+  --color-warning: #b26a00;
+
+  --color-canvas-bg: #f4f2ec;
+  --color-laser: #e53935;
+
+  /* Palette par défaut des post-its (utilisée pour la couleur d'une zone) */
+  --postit-color-1: #fff59d;
+  --postit-color-2: #ffcc80;
+  --postit-color-3: #f48fb1;
+  --postit-color-4: #ce93d8;
+  --postit-color-5: #90caf9;
+  --postit-color-6: #a5d6a7;
+  --postit-color-7: #80deea;
+  --postit-color-8: #e6ee9c;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-pill: 999px;
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.08);
+  --shadow-md: 0 8px 24px rgb(0 0 0 / 0.14);
+
+  --font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --color-primary: #7b9bff;
+    --color-primary-dark: #a3b8ff;
+    --color-primary-light: #1e2a52;
+    --color-on-primary: #0b1020;
+
+    --color-background: #12141b;
+    --color-surface: #1d2130;
+    --color-text: #e8eaf2;
+    --color-text-muted: #a0a6b8;
+    --color-border: #343a4d;
+
+    --color-error: #ef7171;
+    --color-success: #6fcf7a;
+    --color-warning: #f2b45a;
+
+    --color-canvas-bg: #181b25;
+    --color-laser: #ff6b6b;
+
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.5);
+    --shadow-md: 0 8px 24px rgb(0 0 0 / 0.5);
+  }
+}
+
+:root[data-theme='dark'] {
+  --color-primary: #7b9bff;
+  --color-primary-dark: #a3b8ff;
+  --color-primary-light: #1e2a52;
+  --color-on-primary: #0b1020;
+
+  --color-background: #12141b;
+  --color-surface: #1d2130;
+  --color-text: #e8eaf2;
+  --color-text-muted: #a0a6b8;
+  --color-border: #343a4d;
+
+  --color-error: #ef7171;
+  --color-success: #6fcf7a;
+  --color-warning: #f2b45a;
+
+  --color-canvas-bg: #181b25;
+  --color-laser: #ff6b6b;
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.5);
+  --shadow-md: 0 8px 24px rgb(0 0 0 / 0.5);
+}
