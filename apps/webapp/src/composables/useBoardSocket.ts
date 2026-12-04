@@ -1,6 +1,8 @@
 import { onMounted, onUnmounted } from 'vue';
 import type { BoardElement, BoardMode, Cursor, ElementPatch, PublicUser } from '@retro/shared-types';
 import { usePresenceStore } from '../stores/presence';
+import { useTimerStore } from '../stores/timer';
+import type { TimerState } from '@retro/shared-types';
 import { appendPoints, endStroke } from './laserStrokes';
 import { getSocket } from '../services/socket';
 import { useBoardStore } from '../stores/board';
@@ -12,6 +14,10 @@ import { useBoardStore } from '../stores/board';
 export function useBoardSocket(boardId: () => string) {
   const boardStore = useBoardStore();
   const presence = usePresenceStore();
+  const timerStore = useTimerStore();
+  const onTimerState = (payload: { boardId: string; timer: TimerState | null }) => {
+    if (payload.boardId === boardId()) timerStore.handleState(payload.timer);
+  };
 
   const onModeChanged = (payload: { boardId: string; mode: BoardMode }) => {
     if (payload.boardId === boardId()) boardStore.setMode(payload.mode);
@@ -49,6 +55,7 @@ export function useBoardSocket(boardId: () => string) {
 
   onMounted(() => {
     const socket = getSocket();
+    socket.on('timer:state', onTimerState);
     socket.on('laser:draw', onLaserDraw);
     socket.on('laser:end', onLaserEnd);
     socket.on('board:participants', onParticipants);
@@ -63,6 +70,7 @@ export function useBoardSocket(boardId: () => string) {
 
   onUnmounted(() => {
     const socket = getSocket();
+    socket.off('timer:state', onTimerState);
     socket.off('laser:draw', onLaserDraw);
     socket.off('laser:end', onLaserEnd);
     socket.off('board:participants', onParticipants);

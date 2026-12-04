@@ -14,6 +14,9 @@ import ToolbarLeft from '../components/board/ToolbarLeft.vue';
 import RevealSwitch from '../components/board/RevealSwitch.vue';
 import PropertiesPanel from '../components/board/PropertiesPanel.vue';
 import ParticipantList from '../components/board/ParticipantList.vue';
+import TimerModal from '../components/board/TimerModal.vue';
+import TimerOverlay from '../components/board/TimerOverlay.vue';
+import { useTimerStore } from '../stores/timer';
 import { usePresenceStore } from '../stores/presence';
 
 /**
@@ -27,6 +30,8 @@ const theme = useThemeStore();
 const presenceStore = usePresenceStore();
 const loadError = ref('');
 const showShare = ref(false);
+const showTimer = ref(false);
+const timerStore = useTimerStore();
 const boardId = computed(() => String(route.params.boardId));
 useBoardSocket(() => boardId.value);
 
@@ -44,6 +49,7 @@ onUnmounted(() => {
   getSocket().emit('board:leave', { boardId: boardId.value });
   boardStore.reset();
   presenceStore.reset();
+  timerStore.dispose();
 });
 
 async function leaveBoard() {
@@ -63,6 +69,9 @@ async function leaveBoard() {
         <button type="button" class="burger-item" data-testid="menu-share" @click="showShare = true">
           Générer un lien de partage
         </button>
+        <button v-if="boardStore.isOwner" type="button" class="burger-item" data-testid="menu-timer" @click="showTimer = true">
+          Créer un timer
+        </button>
         <button type="button" class="burger-item" data-testid="menu-leave-board" @click="leaveBoard">
           Quitter le board
         </button>
@@ -80,9 +89,11 @@ async function leaveBoard() {
         <RevealSwitch />
         <PropertiesPanel />
         <ParticipantList />
+        <TimerOverlay />
       </template>
     </main>
 
+    <TimerModal v-if="showTimer" @close="showTimer = false" />
     <ShareModal v-if="showShare" :board-id="boardId" @close="showShare = false" />
   </div>
 </template>
