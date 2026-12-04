@@ -13,6 +13,10 @@ const transformer = ref<{ getNode(): any } | null>(null);
 const rectangles = computed(() =>
   boardStore.elementList.filter((el): el is ShapeElement => el.type === 'SHAPE' && el.shapeType === 'rectangle'),
 );
+const polygons = computed(() =>
+  boardStore.elementList.filter((el): el is ShapeElement => el.type === 'SHAPE' && el.shapeType === 'polygon'),
+);
+const selectedPolygon = computed(() => polygons.value.find((el) => el.id === boardStore.selectedId) ?? null);
 const circles = computed(() =>
   boardStore.elementList.filter((el): el is ShapeElement => el.type === 'SHAPE' && el.shapeType === 'circle'),
 );
@@ -43,6 +47,33 @@ function baseConfig(el: ShapeElement) {
       emit('update', el.id, { x: event.target.x(), y: event.target.y() });
     },
   };
+}
+
+function polygonConfig(el: ShapeElement) {
+  return {
+    ...baseConfig(el),
+    points: el.points,
+    closed: true,
+    fill: el.fillColor,
+    opacity: el.fillOpacity,
+  };
+}
+
+/** Sommets d'un polygone sélectionné : glisser un sommet modifie la forme (tâche 0015). */
+function vertexHandles(el: ShapeElement) {
+  const handles: { index: number; x: number; y: number }[] = [];
+  for (let i = 0; i < el.points.length; i += 2) {
+    handles.push({ index: i, x: el.x + el.points[i], y: el.y + el.points[i + 1] });
+  }
+  return handles;
+}
+
+function onVertexDragEnd(el: ShapeElement | null, index: number, event: { target: { x(): number; y(): number } }) {
+  if (!el) return;
+  const points = [...el.points];
+  points[index] = event.target.x() - el.x;
+  points[index + 1] = event.target.y() - el.y;
+  emit('update', el.id, { points });
 }
 
 function config(el: ShapeElement) {
@@ -96,6 +127,24 @@ watch(
   <v-layer>
     <v-rect v-for="el in rectangles" :key="el.id" :config="config(el)" />
     <v-ellipse v-for="el in circles" :key="el.id" :config="ellipseConfig(el)" />
+    <v-line v-for="el in polygons" :key="el.id" :config="polygonConfig(el)" />
+    <template v-if="selectedPolygon && editable">
+      <v-circle
+        v-for="handle in vertexHandles(selectedPolygon)"
+        :key="`${selectedPolygon.id}-${handle.index}`"
+        :config="{
+          x: handle.x,
+          y: handle.y,
+          radius: 6,
+          fill: '#ffffff',
+          stroke: '#4169e1',
+          strokeWidth: 2,
+          draggable: true,
+          name: 'vertex-handle',
+          onDragend: (event: { target: { x(): number; y(): number } }) => onVertexDragEnd(selectedPolygon, handle.index, event),
+        }"
+      />
+    </template>
     <v-transformer ref="transformer" :config="transformerConfig" />
   </v-layer>
 </template>

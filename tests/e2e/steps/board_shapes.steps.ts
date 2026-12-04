@@ -174,3 +174,59 @@ Then(/^le cercle enregistré a le même rayon horizontal et vertical$/, async fu
   const [circle] = await circles(this);
   expect(Math.round(circle.radiusX)).toBe(Math.round(circle.radiusY));
 });
+
+/** Tâche 0015 : polygone irrégulier (sommets, double-clic, premier sommet, Échap). */
+
+const POLYGON_POINTS = [
+  { x: 300, y: 200 },
+  { x: 500, y: 180 },
+  { x: 540, y: 340 },
+  { x: 320, y: 360 },
+];
+
+When(/^j'utilise l'outil de création de polygone$/, async function (this: RetroWorld) {
+  await this.page.getByTestId('tool-polygon').click();
+  await expect(this.page.getByTestId('tool-polygon')).toHaveAttribute('aria-pressed', 'true');
+});
+
+When(/^(?:que )?je clique sur (\d+) sommets du board$/, async function (this: RetroWorld, count: number) {
+  const s = await canvasState(this.page);
+  for (const point of POLYGON_POINTS.slice(0, Number(count))) {
+    await this.page.mouse.click(s.left + point.x, s.top + point.y);
+  }
+});
+
+When(/^(?:que )?je double-clique sur le dernier sommet$/, async function (this: RetroWorld) {
+  const s = await canvasState(this.page);
+  const last = POLYGON_POINTS[POLYGON_POINTS.length - 1];
+  await this.page.mouse.dblclick(s.left + last.x, s.top + last.y);
+});
+
+When(/^(?:que )?je clique sur le premier sommet$/, async function (this: RetroWorld) {
+  const s = await canvasState(this.page);
+  await this.page.mouse.click(s.left + POLYGON_POINTS[0].x, s.top + POLYGON_POINTS[0].y);
+});
+
+When(/^(?:que )?j'appuie sur la touche Échap$/, async function (this: RetroWorld) {
+  await this.page.keyboard.press('Escape');
+});
+
+async function polygons(world: RetroWorld) {
+  return (await findBoardElements(await boardId(world))).filter((el) => el.shapeType === 'polygon');
+}
+
+Then(/^un polygone à (\d+) sommets est créé sur le board$/, async function (this: RetroWorld, count: number) {
+  await expect.poll(async () => (await polygons(this)).length).toBe(1);
+  const [polygon] = await polygons(this);
+  expect(polygon.points.length / 2).toBe(Number(count));
+});
+
+Then(/^le polygone est enregistré en base de données$/, async function (this: RetroWorld) {
+  const [polygon] = await polygons(this);
+  expect(polygon).toMatchObject({ type: 'SHAPE', shapeType: 'polygon' });
+});
+
+Then(/^aucun polygone n'est créé sur le board$/, async function (this: RetroWorld) {
+  await this.page.waitForTimeout(500);
+  expect((await polygons(this)).length).toBe(0);
+});

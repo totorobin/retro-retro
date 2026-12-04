@@ -2,15 +2,17 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import type { ElementPatch } from '@retro/shared-types';
-import { api } from '../../api';
 import { getSocket } from '../../services/socket';
 import { useLaserDrawing } from '../../composables/useLaserDrawing';
-import { geometryOf, useShapeDraft, type ShapeGeometry } from '../../composables/useShapeDraft';
+import { geometryOf, useShapeDraft } from '../../composables/useShapeDraft';
+import { usePolygonDraft } from '../../composables/usePolygonDraft';
+import { useShapePersistence } from '../../composables/useShapePersistence';
 import { useCursorBroadcast } from '../../composables/useCursorBroadcast';
 import { MAX_SCALE, MIN_SCALE, useBoardStore } from '../../stores/board';
 import BoardElements from './BoardElements.vue';
 import RemoteCursors from './RemoteCursors.vue';
 import LaserLayer from './LaserLayer.vue';
+import PolygonDraftLayer from './PolygonDraftLayer.vue';
 import { laserStrokes } from '../../composables/laserStrokes';
 import { useAuthStore } from '../../stores/auth';
 import { usePresenceStore } from '../../stores/presence';
@@ -31,7 +33,9 @@ const laser = useLaserDrawing(
   () => auth.currentUser?.id ?? null,
 );
 const broadcastCursor = useCursorBroadcast(() => boardStore.board?.id ?? null);
-const shapes = useShapeDraft(() => boardStore.viewport.scale, persistShape);
+const persistence = useShapePersistence();
+const shapes = useShapeDraft(() => boardStore.viewport.scale, persistence.rectangleOrCircle);
+const polygon = usePolygonDraft(() => boardStore.viewport.scale, persistence.polygon);
 
 const width = ref(window.innerWidth);
 const height = ref(window.innerHeight);
@@ -50,6 +54,7 @@ const stageConfig = computed(() => ({
   onMousemove,
   onMouseup,
   onMouseleave: onMouseup,
+  onDblclick: onDoubleClick,
 }));
 
 const draftConfig = computed(() => {
@@ -105,6 +110,11 @@ function onMousedown(event: KonvaEventObject<MouseEvent>): void {
     if (point) laser.start(point);
     return;
   }
+  if (event.evt.button === 0 && boardStore.tool === 'polygon' && boardStore.mode === 'creation') {
+    const point = canvasPoint(event);
+    if (point) polygon.addPoint(point);
+    return;
+  }
   const shapeKind = boardStore.tool === 'rectangle' || boardStore.tool === 'circle' ? boardStore.tool : null;
   if (event.evt.button === 0 && shapeKind && boardStore.mode === 'creation') {
     const point = canvasPoint(event);
@@ -133,6 +143,7 @@ function onMousemove(event: KonvaEventObject<MouseEvent>): void {
     shapes.move(point, event.evt.shiftKey);
     return;
   }
+  polygon.moveCursor(point);
   if (!panning.value) return;
   const { x, y } = boardStore.viewport;
   boardStore.setViewport({ x: x + point.screen.x - lastPointer.x, y: y + point.screen.y - lastPointer.y });
@@ -145,20 +156,6 @@ function onMouseup(): void {
   void shapes.finish();
 }
 
-async function persistShape(g: ShapeGeometry): Promise<void> {
-  if (!boardStore.board) return;
-  const created = await api.createElement(boardStore.board.id, {
-    type: 'SHAPE',
-    ...g,
-    fillColor: '#4169e1',
-    fillOpacity: 0.3,
-    strokeColor: null,
-    strokeWidth: 2,
-    postitDefaultColor: '',
-  });
-  boardStore.upsertElement(created);
-}
-
 /** Modification d'un élément : application locale immédiate puis diffusion (LWW). */
 function updateElement(id: string, changes: ElementPatch): void {
   if (!boardStore.board) return;
@@ -166,9 +163,14 @@ function updateElement(id: string, changes: ElementPatch): void {
   getSocket().emit('element:update', { boardId: boardStore.board.id, elementId: id, changes });
 }
 
+function onDoubleClick(): void {
+  if (polygon.isDrawing()) polygon.close();
+}
+
 function onKeydown(event: KeyboardEvent): void {
   if (event.key !== 'Escape') return;
   shapes.cancel();
+  polygon.cancel();
   boardStore.select(null);
   boardStore.setTool('select');
 }
@@ -210,6 +212,11 @@ onUnmounted(() => {
       />
       <LaserLayer />
       <RemoteCursors />
+      <PolygonDraftLayer
+        v-if="polygon.isDrawing()"
+        :vertices="polygon.vertices.value"
+        :cursor="polygon.cursor.value"
+      />
       <v-layer v-if="draftConfig">
         <v-rect v-if="shapes.draft.value?.kind === 'rectangle'" :config="draftConfig" />
         <v-ellipse v-if="draftEllipseConfig" :config="draftEllipseConfig" />
