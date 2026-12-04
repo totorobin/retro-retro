@@ -4,9 +4,14 @@ import type { KonvaEventObject } from 'konva/lib/Node';
 import type { ElementPatch } from '@retro/shared-types';
 import { api } from '../../api';
 import { getSocket } from '../../services/socket';
+import { useLaserDrawing } from '../../composables/useLaserDrawing';
+import { useCursorBroadcast } from '../../composables/useCursorBroadcast';
 import { MAX_SCALE, MIN_SCALE, useBoardStore } from '../../stores/board';
 import BoardElements from './BoardElements.vue';
 import RemoteCursors from './RemoteCursors.vue';
+import LaserLayer from './LaserLayer.vue';
+import { laserStrokes } from '../../composables/laserStrokes';
+import { useAuthStore } from '../../stores/auth';
 import { usePresenceStore } from '../../stores/presence';
 
 /**
@@ -19,8 +24,12 @@ const WHEEL_FACTOR = 1.05;
 const MIN_DRAW_SIZE_PX = 10;
 const boardStore = useBoardStore();
 const presence = usePresenceStore();
-const CURSOR_INTERVAL_MS = 33;
-let lastCursorSentAt = 0;
+const auth = useAuthStore();
+const laser = useLaserDrawing(
+  () => boardStore.board?.id ?? null,
+  () => auth.currentUser?.id ?? null,
+);
+const broadcastCursor = useCursorBroadcast(() => boardStore.board?.id ?? null);
 
 const width = ref(window.innerWidth);
 const height = ref(window.innerHeight);
@@ -91,6 +100,11 @@ function onWheel(event: KonvaEventObject<WheelEvent>): void {
 }
 
 function onMousedown(event: KonvaEventObject<MouseEvent>): void {
+  if (event.evt.button === 0 && boardStore.tool === 'laser' && boardStore.mode === 'presentation') {
+    const point = canvasPoint(event);
+    if (point) laser.start(point);
+    return;
+  }
   if (event.evt.button === 0 && boardStore.tool === 'rectangle' && boardStore.mode === 'creation') {
     const point = canvasPoint(event);
     if (point) draft.value = { x0: point.x, y0: point.y, x1: point.x, y1: point.y };
@@ -109,7 +123,11 @@ function onMousedown(event: KonvaEventObject<MouseEvent>): void {
 function onMousemove(event: KonvaEventObject<MouseEvent>): void {
   const point = canvasPoint(event);
   if (!point) return;
-  sendCursor(point);
+  if (laser.isDrawing()) {
+    laser.move(point);
+    return;
+  }
+  broadcastCursor(point);
   if (draft.value) {
     draft.value = { ...draft.value, x1: point.x, y1: point.y };
     return;
@@ -120,15 +138,8 @@ function onMousemove(event: KonvaEventObject<MouseEvent>): void {
   lastPointer = point.screen;
 }
 
-/** Diffuse la position du curseur dans le repère du canevas, à ~30 images par seconde (ADR-0015). */
-function sendCursor(point: { x: number; y: number }): void {
-  const now = performance.now();
-  if (now - lastCursorSentAt < CURSOR_INTERVAL_MS || !boardStore.board) return;
-  lastCursorSentAt = now;
-  getSocket().emit('cursor:move', { boardId: boardStore.board.id, x: point.x, y: point.y });
-}
-
 function onMouseup(): void {
+  laser.stop();
   panning.value = false;
   if (draft.value) void finishDraft();
 }
@@ -193,8 +204,8 @@ onUnmounted(() => {
     :data-y="boardStore.viewport.y"
     :data-element-count="boardStore.elementList.length"
     :data-cursor-count="Object.keys(presence.cursors).length"
-    data-laser-count="0"
     :data-selected-id="boardStore.selectedId ?? ''"
+    :data-laser-count="laserStrokes.length"
     :data-highlighted-user="presence.highlightedUserId ?? ''"
     @contextmenu.prevent
   >
@@ -206,6 +217,7 @@ onUnmounted(() => {
         @select="(id: string) => boardStore.select(id)"
         @update="updateElement"
       />
+      <LaserLayer />
       <RemoteCursors />
       <v-layer v-if="draftConfig">
         <v-rect :config="draftConfig" />

@@ -1,6 +1,7 @@
 import { onMounted, onUnmounted } from 'vue';
 import type { BoardElement, BoardMode, Cursor, ElementPatch, PublicUser } from '@retro/shared-types';
 import { usePresenceStore } from '../stores/presence';
+import { appendPoints, endStroke } from './laserStrokes';
 import { getSocket } from '../services/socket';
 import { useBoardStore } from '../stores/board';
 
@@ -39,8 +40,17 @@ export function useBoardSocket(boardId: () => string) {
     if (payload.boardId === boardId()) presence.moveCursor(payload);
   };
 
+  const onLaserDraw = (payload: { boardId: string; userId: string; points: number[] }) => {
+    if (payload.boardId === boardId()) appendPoints(payload.userId, payload.points);
+  };
+  const onLaserEnd = (payload: { userId: string; timestamp: number }) => {
+    endStroke(payload.userId, payload.timestamp);
+  };
+
   onMounted(() => {
     const socket = getSocket();
+    socket.on('laser:draw', onLaserDraw);
+    socket.on('laser:end', onLaserEnd);
     socket.on('board:participants', onParticipants);
     socket.on('board:userJoined', onUserJoined);
     socket.on('board:userLeft', onUserLeft);
@@ -53,6 +63,8 @@ export function useBoardSocket(boardId: () => string) {
 
   onUnmounted(() => {
     const socket = getSocket();
+    socket.off('laser:draw', onLaserDraw);
+    socket.off('laser:end', onLaserEnd);
     socket.off('board:participants', onParticipants);
     socket.off('board:userJoined', onUserJoined);
     socket.off('board:userLeft', onUserLeft);

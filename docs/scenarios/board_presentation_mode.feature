@@ -33,10 +33,18 @@ Fonctionnalité: Mode Présentation et Post-its
     Alors un compteur d'incrément s'affiche à côté du smiley
 
   Scénario: Utilisation du trait laser
+    Étant donné que "Bob" est membre de la squad et ouvre le board "Rétro Test"
     Quand je sélectionne l'outil "Trait laser"
     Et que je trace une ligne sur le board
     Alors la ligne est visible temporairement par tous les participants
     Et la ligne s'efface automatiquement au bout de 10 secondes
+
+  Scénario: Le trait laser n'est pas enregistré en base de données
+    Quand je sélectionne l'outil "Trait laser"
+    Et que je trace une ligne sur le board
+    Et que je recharge la page
+    Alors le board ne compte aucun trait laser
+    Et aucun élément n'est enregistré en base de données pour ce trait
 
   Scénario: Utilisation des pastilles de réaction
     Quand je sélectionne l'outil "Pastilles"
