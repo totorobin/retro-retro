@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { UiAvatar, UiButton, UiModal } from '@retro/ui';
 import type { Board, SquadPresence } from '@retro/shared-types';
@@ -39,17 +39,27 @@ const onThumbnail = (payload: { boardId: string; thumbnailUrl: string }) => {
   if (payload.thumbnailUrl) squadStore.updateBoardThumbnail(payload.boardId, payload.thumbnailUrl);
 };
 
-onMounted(async () => {
+async function loadSquadPage() {
   try {
     await Promise.all([squadStore.loadSquad(squadId.value), squadStore.loadMySquads()]);
   } catch {
     await router.replace('/onboarding');
     return;
   }
+  getSocket().emit('squad:join', { squadId: squadId.value });
+}
+
+onMounted(() => {
   const socket = getSocket();
   socket.on('squad:presence', onPresence);
   socket.on('board:thumbnailUpdated', onThumbnail);
-  socket.emit('squad:join', { squadId: squadId.value });
+  void loadSquadPage();
+});
+
+// Changer de squad depuis le menu réutilise cette vue : il faut recharger ses données.
+watch(squadId, () => {
+  squadStore.reset();
+  void loadSquadPage();
 });
 
 onUnmounted(() => {
