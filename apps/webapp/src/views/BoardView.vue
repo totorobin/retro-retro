@@ -5,7 +5,11 @@ import { api } from '../api';
 import { getSocket } from '../services/socket';
 import { useBoardStore } from '../stores/board';
 import { useThemeStore } from '../stores/theme';
+import { useBoardSocket } from '../composables/useBoardSocket';
 import AppHeader from '../components/AppHeader.vue';
+import ModeSwitch from '../components/board/ModeSwitch.vue';
+import ToolbarLeft from '../components/board/ToolbarLeft.vue';
+import RevealSwitch from '../components/board/RevealSwitch.vue';
 
 /**
  * Tâche 0006 : structure du board — entête (menu burger, titre), zone centrale, connexion Socket.io.
@@ -17,6 +21,7 @@ const boardStore = useBoardStore();
 const theme = useThemeStore();
 const loadError = ref('');
 const boardId = computed(() => String(route.params.boardId));
+useBoardSocket(() => boardId.value);
 
 onMounted(async () => {
   try {
@@ -43,6 +48,9 @@ async function leaveBoard() {
 <template>
   <div class="board-page">
     <AppHeader :title="boardStore.board?.title ?? ''" title-testid="board-title">
+      <template #center>
+        <ModeSwitch v-if="boardStore.isOwner" />
+      </template>
       <template #menu>
         <button type="button" class="burger-item" data-testid="menu-leave-board" @click="leaveBoard">
           Quitter le board
@@ -55,8 +63,12 @@ async function leaveBoard() {
 
     <main class="board-page__main">
       <p v-if="loadError" role="alert" class="board-page__error">{{ loadError }}</p>
+      <template v-else>
+        <ToolbarLeft />
+        <RevealSwitch />
+      </template>
       <div
-        v-else
+        v-if="!loadError"
         class="board-canvas"
         data-testid="board-canvas"
         :data-scale="boardStore.viewport.scale"
