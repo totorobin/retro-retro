@@ -55,6 +55,15 @@ const creation = useCreationTools({
   createPostit: postits.create,
 });
 
+const stageRef = ref<{ getNode(): { toDataURL(config: object): string } } | null>(null);
+
+/** Capture la scène en PNG (miniature du board, tâche 0020). */
+function captureThumbnail(): string | null {
+  return stageRef.value?.getNode().toDataURL({ mimeType: 'image/png', pixelRatio: 0.5 }) ?? null;
+}
+
+defineExpose({ captureThumbnail });
+
 const width = ref(window.innerWidth);
 const height = ref(window.innerHeight);
 const panning = ref(false);
@@ -75,14 +84,10 @@ const stageConfig = computed(() => ({
   onDblclick: onDoubleClick,
 }));
 
-/** Post-its verrouillés et post-its dont le texte n'est pas lisible par l'utilisateur courant. */
-const lockedCount = computed(() => boardStore.elementList.filter((el) => el.type === 'POSTIT' && el.lockedBy).length);
-const hiddenTextCount = computed(
-  () =>
-    boardStore.elementList.filter(
-      (el) => el.type === 'POSTIT' && !el.isTextVisible && el.ownerId !== auth.currentUser?.id,
-    ).length,
-);
+/** Post-its verrouillés, et post-its dont le texte n'est pas lisible par l'utilisateur courant. */
+const postitsOnly = computed(() => boardStore.elementList.filter((el) => el.type === 'POSTIT'));
+const lockedCount = computed(() => postitsOnly.value.filter((el) => el.lockedBy).length);
+const hiddenTextCount = computed(() => postitsOnly.value.filter((el) => !el.isTextVisible && el.ownerId !== auth.currentUser?.id).length);
 
 /** Couleur de fond lue depuis le thème (ADR-0006 : aucune couleur codée en dur). */
 const backgroundColor = computed(() => {
@@ -203,7 +208,7 @@ onUnmounted(() => {
     :data-highlighted-user="presence.highlightedUserId ?? ''"
     @contextmenu.prevent
   >
-    <v-stage :config="stageConfig">
+    <v-stage ref="stageRef" :config="stageConfig">
       <v-layer>
         <v-rect :config="{ name: 'background', x: -100000, y: -100000, width: 200000, height: 200000, fill: backgroundColor }" />
       </v-layer>

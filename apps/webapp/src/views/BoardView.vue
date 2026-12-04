@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '../api';
 import { getSocket } from '../services/socket';
 import { useBoardStore } from '../stores/board';
 import { useThemeStore } from '../stores/theme';
 import { useBoardSocket } from '../composables/useBoardSocket';
+import { useThumbnail } from '../composables/useThumbnail';
 import AppHeader from '../components/AppHeader.vue';
 import ModeSwitch from '../components/board/ModeSwitch.vue';
 import ShareModal from '../components/board/ShareModal.vue';
@@ -31,6 +32,12 @@ const theme = useThemeStore();
 const presenceStore = usePresenceStore();
 const loadError = ref('');
 const showShare = ref(false);
+const canvas = ref<{ captureThumbnail(): string | null } | null>(null);
+const thumbnail = useThumbnail(
+  () => boardStore.board?.id ?? null,
+  () => canvas.value?.captureThumbnail() ?? null,
+);
+watch(() => boardStore.elements, () => thumbnail.scheduleCapture());
 const showTimer = ref(false);
 const timerStore = useTimerStore();
 const boardId = computed(() => String(route.params.boardId));
@@ -47,6 +54,7 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
+  thumbnail.dispose();
   getSocket().emit('board:leave', { boardId: boardId.value });
   boardStore.reset();
   presenceStore.reset();
@@ -55,6 +63,7 @@ onUnmounted(() => {
 
 async function leaveBoard() {
   const squadId = boardStore.board?.squadId;
+  await thumbnail.flush().catch(() => undefined);
   getSocket().emit('board:leave', { boardId: boardId.value });
   await router.push(squadId ? `/squad/${squadId}` : '/');
 }
@@ -88,7 +97,7 @@ async function leaveBoard() {
         {{ boardStore.notice }}
       </p>
       <template v-else>
-        <BoardCanvas />
+        <BoardCanvas ref="canvas" />
         <ToolbarLeft />
         <RevealSwitch />
         <PropertiesPanel />
