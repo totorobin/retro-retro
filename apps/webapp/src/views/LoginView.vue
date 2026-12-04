@@ -20,6 +20,9 @@ const loginHref = computed(() => {
       <h1>Rétro Rétro</h1>
       <p>Connectez-vous avec votre compte Google pour rejoindre vos rétrospectives.</p>
       <a class="login__button" :href="loginHref" data-testid="google-login">Se connecter avec Google</a>
+      <p v-if="route.query.error === 'google-disabled'" class="login__notice" role="alert">
+        La connexion Google n'est pas configurée sur ce serveur (GOOGLE_CLIENT_ID absent).
+      </p>
     </section>
   </main>
 </template>
@@ -41,6 +44,10 @@ const loginHref = computed(() => {
   display: grid;
   gap: var(--space-4);
   text-align: center;
+}
+.login__notice {
+  color: var(--color-warning);
+  margin: 0;
 }
 .login__button {
   background: var(--color-primary);

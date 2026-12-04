@@ -14,12 +14,21 @@ export function rememberReturnTo(req: Request, _res: Response, next: NextFunctio
   next();
 }
 
-export const startGoogleLogin = passport.authenticate('google', { scope: ['profile', 'email'] });
+/** Sans GOOGLE_CLIENT_ID, la stratégie Google n'existe pas : on renvoie vers la connexion avec un message. */
+const googleDisabled = (res: Response) => res.redirect(`${env.webappUrl}/login?error=google-disabled`);
+
+const startGoogleAuth = passport.authenticate('google', { scope: ['profile', 'email'] });
+
+export function startGoogleLogin(req: Request, res: Response, next: NextFunction): void {
+  if (!env.googleClientId) return googleDisabled(res);
+  startGoogleAuth(req, res, next);
+}
 
 /**
  * Callback Google : `returnTo` est lu AVANT `req.logIn`, car Passport régénère la session à la connexion.
  */
 export function googleCallback(req: Request, res: Response, next: NextFunction): void {
+  if (!env.googleClientId) return googleDisabled(res);
   const returnTo = req.session.returnTo ?? '/';
   passport.authenticate('google', (error: unknown, user: Express.User | false) => {
     if (error || !user) {
