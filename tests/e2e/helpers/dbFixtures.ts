@@ -87,6 +87,47 @@ export async function createBoard(input: {
   return _id.toHexString();
 }
 
+/** Insère un rectangle (SHAPE) directement en base, avec les mêmes champs que l'API. */
+export async function createRectangle(input: {
+  boardId: string;
+  ownerId: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  fillColor?: string;
+  fillOpacity?: number;
+}): Promise<string> {
+  const now = new Date();
+  const { insertedId } = await db()
+    .collection('boardelements')
+    .insertOne({
+      boardId: new Types.ObjectId(input.boardId),
+      type: 'SHAPE',
+      shapeType: 'rectangle',
+      ownerId: new Types.ObjectId(input.ownerId),
+      x: input.x,
+      y: input.y,
+      width: input.width,
+      height: input.height,
+      radiusX: 0,
+      radiusY: 0,
+      points: [],
+      fillColor: input.fillColor ?? '#4169e1',
+      fillOpacity: input.fillOpacity ?? 0.3,
+      strokeColor: null,
+      strokeWidth: 2,
+      postitDefaultColor: '',
+      createdAt: now,
+      updatedAt: now,
+    });
+  return insertedId.toHexString();
+}
+
+export async function findElementById(id: string) {
+  return db().collection('boardelements').findOne({ _id: new Types.ObjectId(id) });
+}
+
 export async function findUserByGoogleId(googleId: string) {
   return db().collection('users').findOne({ googleId });
 }

@@ -1,20 +1,26 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import type { KonvaEventObject } from 'konva/lib/Node';
+import type { ElementPatch } from '@retro/shared-types';
+import { api } from '../../api';
+import { getSocket } from '../../services/socket';
 import { MAX_SCALE, MIN_SCALE, useBoardStore } from '../../stores/board';
+import BoardElements from './BoardElements.vue';
 
 /**
  * Canevas infini du board (ADR-0017 : Konva via vue-konva).
  * - molette : zoom centré sur le curseur (pas de 5 %, limites 0.1x – 5x) ;
- * - clic droit ou molette maintenu + glisser : déplacement (pan).
- * Le viewport est stocké dans useBoardStore.
+ * - clic droit ou molette maintenu + glisser : déplacement (pan) ;
+ * - outil rectangle (mode Création) : dessin par glisser-déposer, annulé sous 10 px.
  */
 const WHEEL_FACTOR = 1.05;
+const MIN_DRAW_SIZE_PX = 10;
 const boardStore = useBoardStore();
 
 const width = ref(window.innerWidth);
 const height = ref(window.innerHeight);
 const panning = ref(false);
+const draft = ref<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
 let lastPointer = { x: 0, y: 0 };
 
 const stageConfig = computed(() => ({
@@ -27,9 +33,24 @@ const stageConfig = computed(() => ({
   onWheel,
   onMousedown,
   onMousemove,
-  onMouseup: stopPanning,
-  onMouseleave: stopPanning,
+  onMouseup,
+  onMouseleave: onMouseup,
 }));
+
+const draftConfig = computed(() => {
+  const d = draft.value;
+  if (!d) return null;
+  return {
+    x: Math.min(d.x0, d.x1),
+    y: Math.min(d.y0, d.y1),
+    width: Math.abs(d.x1 - d.x0),
+    height: Math.abs(d.y1 - d.y0),
+    stroke: '#4169e1',
+    dash: [6, 4],
+    strokeWidth: 1.5,
+    listening: false,
+  };
+});
 
 /** Couleur de fond lue depuis le thème (ADR-0006 : aucune couleur codée en dur). */
 const backgroundColor = computed(() => {
@@ -42,23 +63,37 @@ function onResize(): void {
   height.value = window.innerHeight;
 }
 
+/** Position d'un pointeur exprimée dans le repère du canevas (indépendante du zoom). */
+function canvasPoint(event: KonvaEventObject<MouseEvent | WheelEvent>) {
+  const pointer = event.target.getStage()?.getPointerPosition();
+  if (!pointer) return null;
+  const { x, y, scale } = boardStore.viewport;
+  return { x: (pointer.x - x) / scale, y: (pointer.y - y) / scale, screen: pointer };
+}
+
 function onWheel(event: KonvaEventObject<WheelEvent>): void {
   event.evt.preventDefault();
-  const pointer = event.target.getStage()?.getPointerPosition();
-  if (!pointer) return;
-  const { x, y, scale } = boardStore.viewport;
+  const point = canvasPoint(event);
+  if (!point) return;
   const factor = event.evt.deltaY < 0 ? WHEEL_FACTOR : 1 / WHEEL_FACTOR;
-  const nextScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale * factor));
-  // Point du canevas sous le curseur : il doit rester sous le curseur après le zoom.
-  const anchor = { x: (pointer.x - x) / scale, y: (pointer.y - y) / scale };
+  const nextScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, boardStore.viewport.scale * factor));
+  // Le point du canevas sous le curseur doit rester sous le curseur après le zoom.
   boardStore.setViewport({
     scale: nextScale,
-    x: pointer.x - anchor.x * nextScale,
-    y: pointer.y - anchor.y * nextScale,
+    x: point.screen.x - point.x * nextScale,
+    y: point.screen.y - point.y * nextScale,
   });
 }
 
 function onMousedown(event: KonvaEventObject<MouseEvent>): void {
+  if (event.evt.button === 0 && boardStore.tool === 'rectangle' && boardStore.mode === 'creation') {
+    const point = canvasPoint(event);
+    if (point) draft.value = { x0: point.x, y0: point.y, x1: point.x, y1: point.y };
+    return;
+  }
+  if (event.evt.button === 0 && event.target === event.target.getStage()) {
+    boardStore.select(null);
+  }
   if (event.evt.button !== 1 && event.evt.button !== 2) return;
   const pointer = event.target.getStage()?.getPointerPosition();
   if (!pointer) return;
@@ -67,26 +102,71 @@ function onMousedown(event: KonvaEventObject<MouseEvent>): void {
 }
 
 function onMousemove(event: KonvaEventObject<MouseEvent>): void {
+  const point = canvasPoint(event);
+  if (!point) return;
+  if (draft.value) {
+    draft.value = { ...draft.value, x1: point.x, y1: point.y };
+    return;
+  }
   if (!panning.value) return;
-  const pointer = event.target.getStage()?.getPointerPosition();
-  if (!pointer) return;
   const { x, y } = boardStore.viewport;
-  boardStore.setViewport({ x: x + pointer.x - lastPointer.x, y: y + pointer.y - lastPointer.y });
-  lastPointer = pointer;
+  boardStore.setViewport({ x: x + point.screen.x - lastPointer.x, y: y + point.screen.y - lastPointer.y });
+  lastPointer = point.screen;
 }
 
-function stopPanning(): void {
+function onMouseup(): void {
   panning.value = false;
+  if (draft.value) void finishDraft();
+}
+
+async function finishDraft(): Promise<void> {
+  const d = draft.value;
+  draft.value = null;
+  if (!d || !boardStore.board) return;
+  const { scale } = boardStore.viewport;
+  const width = Math.abs(d.x1 - d.x0);
+  const height = Math.abs(d.y1 - d.y0);
+  if (width * scale < MIN_DRAW_SIZE_PX || height * scale < MIN_DRAW_SIZE_PX) return;
+  const created = await api.createElement(boardStore.board.id, {
+    type: 'SHAPE',
+    shapeType: 'rectangle',
+    x: Math.min(d.x0, d.x1),
+    y: Math.min(d.y0, d.y1),
+    width,
+    height,
+    fillColor: '#4169e1',
+    fillOpacity: 0.3,
+    strokeColor: null,
+    strokeWidth: 2,
+    postitDefaultColor: '',
+  });
+  boardStore.upsertElement(created);
+}
+
+/** Modification d'un élément : application locale immédiate puis diffusion (LWW). */
+function updateElement(id: string, changes: ElementPatch): void {
+  if (!boardStore.board) return;
+  boardStore.patchElement(id, changes);
+  getSocket().emit('element:update', { boardId: boardStore.board.id, elementId: id, changes });
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  if (event.key !== 'Escape') return;
+  draft.value = null;
+  boardStore.select(null);
+  boardStore.setTool('select');
 }
 
 onMounted(() => {
   window.addEventListener('resize', onResize);
+  window.addEventListener('keydown', onKeydown);
   // Vue par défaut centrée sur l'origine du canevas (tâche 0008).
   boardStore.setViewport({ x: width.value / 2, y: height.value / 2, scale: 1 });
 });
 
 onUnmounted(() => {
   window.removeEventListener('resize', onResize);
+  window.removeEventListener('keydown', onKeydown);
 });
 </script>
 
@@ -106,7 +186,14 @@ onUnmounted(() => {
   >
     <v-stage :config="stageConfig">
       <v-layer>
-        <v-rect :config="{ x: -100000, y: -100000, width: 200000, height: 200000, fill: backgroundColor }" />
+        <v-rect :config="{ name: 'background', x: -100000, y: -100000, width: 200000, height: 200000, fill: backgroundColor }" />
+      </v-layer>
+      <BoardElements
+        @select="(id: string) => boardStore.select(id)"
+        @update="updateElement"
+      />
+      <v-layer v-if="draftConfig">
+        <v-rect :config="draftConfig" />
       </v-layer>
     </v-stage>
   </div>

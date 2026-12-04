@@ -1,5 +1,5 @@
 import { onMounted, onUnmounted } from 'vue';
-import type { BoardMode } from '@retro/shared-types';
+import type { BoardElement, BoardMode, ElementPatch } from '@retro/shared-types';
 import { getSocket } from '../services/socket';
 import { useBoardStore } from '../stores/board';
 
@@ -14,11 +14,29 @@ export function useBoardSocket(boardId: () => string) {
     if (payload.boardId === boardId()) boardStore.setMode(payload.mode);
   };
 
+  const onElementCreate = (element: BoardElement) => {
+    if (element.boardId === boardId()) boardStore.upsertElement(element);
+  };
+  const onElementUpdate = (payload: { elementId: string; changes: ElementPatch }) => {
+    boardStore.patchElement(payload.elementId, payload.changes);
+  };
+  const onElementDelete = (payload: { elementId: string }) => {
+    boardStore.removeElement(payload.elementId);
+  };
+
   onMounted(() => {
-    getSocket().on('board:modeChanged', onModeChanged);
+    const socket = getSocket();
+    socket.on('board:modeChanged', onModeChanged);
+    socket.on('element:create', onElementCreate);
+    socket.on('element:update', onElementUpdate);
+    socket.on('element:delete', onElementDelete);
   });
 
   onUnmounted(() => {
-    getSocket().off('board:modeChanged', onModeChanged);
+    const socket = getSocket();
+    socket.off('board:modeChanged', onModeChanged);
+    socket.off('element:create', onElementCreate);
+    socket.off('element:update', onElementUpdate);
+    socket.off('element:delete', onElementDelete);
   });
 }

@@ -12,6 +12,7 @@ import ShareModal from '../components/board/ShareModal.vue';
 import BoardCanvas from '../components/board/BoardCanvas.vue';
 import ToolbarLeft from '../components/board/ToolbarLeft.vue';
 import RevealSwitch from '../components/board/RevealSwitch.vue';
+import PropertiesPanel from '../components/board/PropertiesPanel.vue';
 
 /**
  * Tâche 0006 : structure du board — entête (menu burger, titre), zone centrale, connexion Socket.io.
@@ -73,6 +74,7 @@ async function leaveBoard() {
         <BoardCanvas />
         <ToolbarLeft />
         <RevealSwitch />
+        <PropertiesPanel />
       </template>
     </main>
 
